@@ -46,25 +46,98 @@ func _build() -> void:
 	Sfx.loop("engine_low", self, -6.0, 1.3)
 	_phase = randf() * TAU
 	_attack_timer = randf_range(1.5, 3.0)
-	var chrome := _material(Strongbox.CHROME, 0.3, 0.45)
-	var dark := _material(Color("23262b"), 0.5, 0.6)
+	# Neon Remnant: a low wedge of polished chrome over a dark chassis, smoked
+	# glass, magenta sill neon and a cyan light bar, slick wheels with glowing
+	# hubs, a rear wing, and the arc emitter in a finned dish at the back.
+	var chrome := kit_mat("chrome", Color("8f9aa8"), 0.18, 0.85)
+	var dark := kit_mat("dark", Color("23262b"), 0.45, 0.6)
+	var glass := kit_mat("glass", Color("161a24"), 0.08, 0.3)
+	var magenta := kit_mat_glow("magenta", Art.NEON_MAGENTA, 2.5)
+	var cyan := kit_mat_glow("cyan", Strongbox.ARC_COLOR, 2.5)
 	_emitter = Art.neon(Strongbox.ARC_COLOR, 0.5)
-	Art.box(self, Vector3(2.4, 0.7, 4.4), Vector3(0, 0, 0), chrome)
-	var nose := Art.box(self, Vector3(2.3, 0.5, 1.6), Vector3(0, 0.05, -2.6), chrome)
-	nose.rotation.x = 0.35
-	Art.box(self, Vector3(1.6, 0.5, 1.6), Vector3(0, 0.55, 0.2), dark)                 # canopy
-	Art.box(self, Vector3(1.5, 0.1, 1.5), Vector3(0, 0.82, 0.2), Art.neon(Art.NEON_MAGENTA, 2.0))
-	Art.box(self, Vector3(1.2, 0.45, 0.3), Vector3(0, 0.2, 2.3), _emitter)             # rear emitter
+	# Chassis and hull.
+	Art.box(self, Vector3(2.2, 0.3, 4.8), Vector3(0, -0.2, -0.1), dark)
+	Art.box(self, Vector3(2.4, 0.45, 3.4), Vector3(0, 0.15, 0.4), chrome)
+	var nose := Art.box(self, Vector3(2.3, 0.4, 1.9), Vector3(0, 0.02, -2.0), chrome)
+	nose.rotation.x = 0.22
+	var splitter := Art.box(self, Vector3(2.4, 0.06, 0.35), Vector3(0, -0.28, -2.8), dark)
+	splitter.rotation.x = 0.1
+	Art.box(self, Vector3(2.0, 0.05, 0.08), Vector3(0, -0.12, -2.9), cyan)              # light bar
+	# Hood: a gunmetal vent panel with louvres and a cyan Remnant chevron.
+	var hood := Art.box(self, Vector3(1.1, 0.05, 1.1), Vector3(0, 0.27, -1.95), dark)
+	hood.rotation.x = 0.22
+	for i in 3:
+		var louvre := Art.box(self, Vector3(0.9, 0.04, 0.06), Vector3(0, 0.31 - i * 0.07, -1.7 - i * 0.28), chrome)
+		louvre.rotation.x = 0.22
+	for side: float in [-1.0, 1.0]:
+		var chev := Art.box(self, Vector3(0.35, 0.03, 0.05), Vector3(side * 0.14, 0.07, -2.58), cyan)
+		chev.rotation = Vector3(0.22, side * 0.5, 0)
+	for x: float in [-0.75, 0.75]:
+		var lamp := Art.box(self, Vector3(0.5, 0.06, 0.14), Vector3(x, 0.18, -2.62), cyan)
+		lamp.rotation.x = 0.22
+	# Fenders over the wheels and a sill with magenta neon on each side.
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-1.45, 1.5]:
+			var fender := Art.box(self, Vector3(0.35, 0.3, 1.35), Vector3(side * 1.18, 0.22, z), chrome)
+			fender.rotation.z = side * -0.25
+		Art.box(self, Vector3(0.12, 0.2, 1.6), Vector3(side * 1.15, -0.12, 0.05), dark)
+		Art.box(self, Vector3(0.04, 0.05, 1.5), Vector3(side * 1.22, -0.2, 0.05), magenta)
+		Art.box(self, Vector3(0.05, 0.04, 2.6), Vector3(side * 1.21, 0.4, 0.2), magenta)   # shoulder line
+	# Cockpit: a smoked canopy with a chrome frame and a magenta visor strip.
+	var canopy := Art.box(self, Vector3(1.5, 0.45, 1.9), Vector3(0, 0.55, 0.0), glass)
+	canopy.rotation.x = -0.06
+	var screen := Art.box(self, Vector3(1.45, 0.06, 0.9), Vector3(0, 0.55, -1.2), glass)
+	screen.rotation.x = 0.5
+	Art.box(self, Vector3(1.55, 0.06, 1.0), Vector3(0, 0.79, 0.25), chrome)               # roof
+	Art.box(self, Vector3(1.3, 0.04, 0.06), Vector3(0, 0.66, -1.0), magenta)
+	EnemyKit.ball(self, 0.16, 0.14, Vector3(0, 0.86, 0.3), dark, 8)                      # sensor dome
+	Art.box(self, Vector3(0.2, 0.03, 0.05), Vector3(0, 0.88, 0.15), cyan)
+	# Rear deck, wing and the emitter dish.
+	var deck := Art.box(self, Vector3(2.2, 0.25, 1.0), Vector3(0, 0.38, 1.75), chrome)
+	deck.rotation.x = -0.12
+	for x: float in [-0.75, 0.75]:
+		EnemyKit.bar(self, Vector3(x, 0.45, 1.9), Vector3(x, 0.85, 2.1), 0.07, dark)
+	Art.box(self, Vector3(2.5, 0.06, 0.55), Vector3(0, 0.88, 2.15), dark)                # wing
 	for x: float in [-1.25, 1.25]:
-		for z: float in [-1.4, 1.5]:
-			var wheel := Art.cylinder(self, 0.45, 0.4, Vector3(x, -0.35, z), dark, 8)
-			wheel.rotation.z = PI / 2.0
+		Art.box(self, Vector3(0.05, 0.28, 0.6), Vector3(x, 0.82, 2.15), chrome)            # end plates
+	Art.box(self, Vector3(2.3, 0.04, 0.05), Vector3(0, 0.92, 2.43), magenta)
+	Art.box(self, Vector3(1.6, 0.6, 0.35), Vector3(0, 0.15, 2.3), dark)                  # emitter housing
+	EnemyKit.ring(self, Vector3(0, 0.18, 2.5), 0.34, 0.08, Vector3.BACK, chrome)
+	var dish := Art.cylinder(self, 0.3, 0.06, Vector3(0, 0.18, 2.48), _emitter, 12)     # the rear emitter
+	dish.rotation.x = PI / 2.0
+	for i in 4:
+		var ang := TAU * float(i) / 4.0 + PI / 4.0
+		var fin := Art.box(self, Vector3(0.05, 0.22, 0.3), Vector3(cos(ang) * 0.48, 0.18 + sin(ang) * 0.48, 2.45), chrome)
+		fin.rotation.z = ang + PI / 2.0
+	for x: float in [-0.95, 0.95]:
+		Art.box(self, Vector3(0.4, 0.08, 0.05), Vector3(x, 0.3, 2.42), kit_mat_glow("tail", Color(1.0, 0.1, 0.25), 3.0))
+	# Slick wheels: chrome rims, a cyan hub ring, two spokes so the spin shows.
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-1.45, 1.5]:
+			_wheel(Vector3(side * 1.2, -0.35, z), side, chrome, dark, cyan)
+	add_damage_smoke(Vector3(0, 0.4, 1.2), 0.9)
 	_muzzle = Node3D.new()
 	_muzzle.position = Vector3(0, 0.3, 2.6)
 	add_child(_muzzle)
 	_add_box_collision(Vector3(2.6, 1.4, 5.6), Vector3(0, 0.2, -0.3))
+	merge_look([_muzzle])
 	if track != null:
 		global_transform = track.transform_at(progress, lane, HEIGHT)
+
+
+func _wheel(pos: Vector3, side: float, chrome: Material, dark: Material, glow: Material) -> void:
+	var spin := Node3D.new()
+	spin.position = pos
+	add_child(spin)
+	var tyre := Art.cylinder(spin, 0.45, 0.42, Vector3.ZERO, kit_mat("tyre", Color("17181b"), 0.7), 12)
+	tyre.rotation.z = PI / 2.0
+	var rim := Art.cylinder(spin, 0.3, 0.46, Vector3.ZERO, chrome, 10)
+	rim.rotation.z = PI / 2.0
+	EnemyKit.ring(spin, Vector3(side * 0.24, 0, 0), 0.17, 0.04, Vector3.RIGHT, glow)
+	for a: float in [0.0, PI / 2.0]:
+		var spoke := Art.box(spin, Vector3(0.04, 0.5, 0.07), Vector3(side * 0.24, 0, 0), dark)
+		spoke.rotation.x = a
+	look.add_wheel(spin, 0.45)
 
 
 func _physics_process(delta: float) -> void:

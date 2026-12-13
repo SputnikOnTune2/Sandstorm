@@ -53,7 +53,10 @@ var mud: Array[MudPatch] = []
 var favour_run: bool = false
 
 var _flood_wall: Node3D
-var _flood_layers: Array[MeshInstance3D] = []
+var _wave: Node3D                  # the wave and its debris (hidden while you're in it)
+var _debris: Array[Node3D] = []
+var _torrent: MeshInstance3D       # the water around a caught car
+var _torrent_mat: ShaderMaterial
 var _spray: CPUParticles3D
 var _base_fog_density: float = 0.006
 var _base_fog_color: Color
@@ -123,13 +126,13 @@ func _update_flood(delta: float, s: float) -> void:
 		banner.emit("Out of the water!", Art.NEON_CYAN)
 	_sweep_bikes()
 	var closeness := clampf(1.0 - flood_gap() / 120.0, 0.0, 1.0)
-	environment.fog_density = 0.05 if in_flood else lerpf(_base_fog_density, 0.015, closeness * closeness)
+	environment.fog_density = 0.03 if in_flood else lerpf(_base_fog_density, 0.015, closeness * closeness)
 	environment.fog_light_color = _base_fog_color.lerp(WATER, closeness)
 	_roar.volume_db = Sfx.base_db("wind_loop") + linear_to_db(1.0 if in_flood else 0.08 + 0.7 * closeness)
 	_roar.pitch_scale = 0.7
-	for layer in _flood_layers:
-		layer.visible = not in_flood
+	_wave.visible = not in_flood
 	_spray.visible = not in_flood   # inside, the foam would fill the whole screen
+	_animate_flood(delta, s)
 	if in_flood:
 		car.take_damage(FLOOD_DAMAGE_PER_SEC * delta, "flood")
 		car.external_accel += track.right_at(s) * randf_range(-4.0, 4.0)
@@ -359,27 +362,35 @@ static func build_holdfast_dam(parent: Node3D, track: Track) -> void:
 	dam.add_child(shape)
 
 
-## A brown-grey wall of water with white foam on top that follows the riverbed.
+## The flood wave that follows the riverbed: a breaking wall of muddy water
+## with a foaming crest, flood water behind it, and wreckage riding the crest.
+## Plus the torrent shown round the car while the water has it.
 func _build_flood_wall() -> void:
 	_flood_wall = Node3D.new()
 	_flood_wall.name = "FloodWall"
 	add_child(_flood_wall)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(WATER.r, WATER.g, WATER.b, 0.88)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.2
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_wave = Node3D.new()
+	_flood_wall.add_child(_wave)
+	var mat := ShaderMaterial.new()
+	mat.shader = FLOOD_SHADER
+	mat.set_shader_parameter("water", Color("3c4038"))
+	mat.set_shader_parameter("silt", Color("594a32"))
+	mat.set_shader_parameter("foam", Color("f2f0e8"))
+	var wave := MeshInstance3D.new()
+	wave.mesh = _wave_mesh(mat)
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wave.add_child(wave)
+	_build_debris()
 	var foam := Art.mat(FOAM, 0.8)
-	for i in 3:
-		# Layers start 8 m behind the front (+Z is behind it), like the storm wall,
-		# so the chase camera only goes under when you're caught.
-		var h := 12.0 - i * 2.5
-		var layer := Art.box(_flood_wall, Vector3(140, h, 2), Vector3(0, h * 0.5, 8.0 + i * 6.0), mat)
-		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flood_layers.append(layer)
-		var cap := Art.box(_flood_wall, Vector3(140, 1.2, 2.6), Vector3(0, h + 0.3, 8.0 + i * 6.0), foam)
-		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flood_layers.append(cap)
+	_torrent_mat = mat.duplicate()
+	_torrent_mat.set_shader_parameter("swell", 0.5)
+	_torrent_mat.set_shader_parameter("flow_speed", 4.0)
+	_torrent = MeshInstance3D.new()
+	_torrent.name = "Torrent"
+	_torrent.mesh = _flat_water(90.0, 90.0, 3.0, _torrent_mat)
+	_torrent.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_torrent.visible = false
+	add_child(_torrent)
 	var spray := CPUParticles3D.new()
 	spray.amount = 70
 	spray.lifetime = 1.4
@@ -399,10 +410,152 @@ func _build_flood_wall() -> void:
 	drop.rings = 3
 	drop.material = foam
 	spray.mesh = drop
-	spray.position = Vector3(0, 11, 8)
+	spray.emission_box_extents = Vector3(60, 1.5, 2)
+	spray.amount = 160
+	spray.scale_amount_min = 0.35
+	spray.scale_amount_max = 1.0
+	spray.position = Vector3(0, WAVE_HEIGHT - 1.0, 8)
 	_flood_wall.add_child(spray)
 	_spray = spray
 	_flood_wall.global_transform = _flood_transform()
+
+
+## The wave's side profile (z behind the front, height): the toe 8-9 m behind
+## the front (+Z is behind it, like the storm wall, so the chase camera only
+## goes under when you're caught), up a steep face to a curling crest, then
+## the flood water stretching back up the riverbed. Index of the crest point.
+const WAVE_PROFILE := [
+	Vector2(9.2, -0.3), Vector2(8.6, 1.5), Vector2(8.0, 4.0), Vector2(7.4, 6.8),
+	Vector2(6.9, 9.2), Vector2(6.7, 11.0), Vector2(7.1, 12.3), Vector2(8.2, 13.1),
+	Vector2(9.8, 13.2), Vector2(12.0, 12.6), Vector2(15.5, 11.6), Vector2(21.0, 10.7),
+	Vector2(30.0, 10.1), Vector2(50.0, 9.8), Vector2(90.0, 9.6), Vector2(160.0, 9.5),
+	Vector2(260.0, 9.5)]
+const WAVE_FACE_END := 6       ## Points up to here are the front face.
+const WAVE_CREST := [5, 10]    ## Points from..to that are crest foam.
+const WAVE_HEIGHT := 13.2
+const WAVE_WIDTH := 260.0
+const WAVE_TAPER := 50.0       ## The wave sinks to a quarter over the last metres each side.
+const FLOOD_SHADER := preload("res://shaders/flood_water.gdshader")
+
+
+func _wave_mesh(mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := int(WAVE_WIDTH / 3.0)
+	var arcs: Array[float] = [0.0]
+	for i in range(1, WAVE_PROFILE.size()):
+		arcs.append(arcs[i - 1] + (WAVE_PROFILE[i] as Vector2).distance_to(WAVE_PROFILE[i - 1]))
+	for i in WAVE_PROFILE.size():
+		var p: Vector2 = WAVE_PROFILE[i]
+		var face := 1.0 if i <= WAVE_FACE_END else 0.0
+		var crest := 1.0 if i >= WAVE_CREST[0] and i <= WAVE_CREST[1] else 0.0
+		for c in cols + 1:
+			var x := -WAVE_WIDTH * 0.5 + WAVE_WIDTH * float(c) / cols
+			var mid := clampf((WAVE_WIDTH * 0.5 - absf(x)) / WAVE_TAPER, 0.0, 1.0)
+			mid = mid * mid * (3.0 - 2.0 * mid)
+			var y := p.y * lerpf(0.25, 1.0, mid)
+			st.set_color(Color(face, crest, mid))
+			st.set_uv(Vector2(x, arcs[i]))
+			st.add_vertex(Vector3(x, y, p.x))
+	for i in WAVE_PROFILE.size() - 1:
+		for c in cols:
+			var a := i * (cols + 1) + c
+			var b := a + cols + 1
+			st.add_index(a)
+			st.add_index(b)
+			st.add_index(a + 1)
+			st.add_index(a + 1)
+			st.add_index(b)
+			st.add_index(b + 1)
+	st.generate_normals()
+	st.set_material(mat)
+	return st.commit()
+
+
+## A flat grid of water `w` x `l` metres, centred, facing up.
+func _flat_water(w: float, l: float, step: float, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := int(w / step)
+	var nz := int(l / step)
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := -w * 0.5 + w * float(i) / nx
+			var z := -l * 0.5 + l * float(j) / nz
+			var edge := clampf(minf(w * 0.5 - absf(x), l * 0.5 - absf(z)) / 10.0, 0.0, 1.0)
+			st.set_color(Color(0.0, 0.0, edge))
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(x, z))
+			st.add_vertex(Vector3(x, 0.0, z))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			var b := a + nx + 1
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(b)
+			st.add_index(a + 1)
+			st.add_index(b + 1)
+			st.add_index(b)
+	st.set_material(mat)
+	return st.commit()
+
+
+## Wreckage riding the crest: planks, barrels, a door, tyres, a fence panel.
+func _build_debris() -> void:
+	var wood := Art.mat(Color("6b5138"), 0.95)
+	var rust := Art.mat(Art.RUST, 0.8, 0.3)
+	var tyre := Art.mat(Color("231d1a"), 1.0)
+	var door := Art.mat(Color("5f7a76"), 0.9)
+	for i in 16:
+		var piece := Node3D.new()
+		_wave.add_child(piece)
+		match i % 5:
+			0:
+				Art.box(piece, Vector3(_rng.randf_range(2.5, 4.0), 0.12, 0.35), Vector3.ZERO, wood)
+			1:
+				Art.cylinder(piece, 0.4, 1.1, Vector3.ZERO, rust, 8)
+			2:
+				Art.box(piece, Vector3(1.0, 0.1, 2.0), Vector3.ZERO, door)
+			3:
+				var t := Art.cylinder(piece, 0.5, 0.3, Vector3.ZERO, tyre, 8)
+				t.rotation.x = PI / 2.0
+			_:
+				for k in 3:
+					Art.box(piece, Vector3(0.12, 0.1, 2.2), Vector3(-0.6 + k * 0.6, 0, 0), wood)
+				Art.box(piece, Vector3(1.6, 0.1, 0.15), Vector3(0, 0.05, 0.5), wood)
+		piece.position = Vector3(_rng.randf_range(-70.0, 70.0), 0.0, _rng.randf_range(8.0, 16.0))
+		piece.rotation = Vector3(_rng.randf() * TAU, _rng.randf() * TAU, _rng.randf() * TAU)
+		piece.set_meta("spin", Vector3(_rng.randf_range(-1.5, 1.5), _rng.randf_range(-0.8, 0.8), _rng.randf_range(-1.5, 1.5)))
+		_debris.append(piece)
+
+
+## Debris tumbles over the crest; the torrent follows a caught car.
+func _animate_flood(delta: float, s: float) -> void:
+	if _wave.visible:
+		for d in _debris:
+			d.rotation += (d.get_meta("spin") as Vector3) * delta
+			# Ride the water: drift forward over the crest, then start again behind.
+			d.position.z -= 2.5 * delta
+			if d.position.z < 7.5:
+				d.position.z = _rng.randf_range(16.0, 20.0)
+			d.position.y = _wave_height_at(d.position.z) * lerpf(0.25, 1.0, clampf((WAVE_WIDTH * 0.5 - absf(d.position.x)) / WAVE_TAPER, 0.0, 1.0)) + 0.1
+	_torrent.visible = in_flood
+	if in_flood:
+		var xf := track.transform_at(s, 0.0, 0.0)
+		xf.origin += xf.basis.y * 0.85
+		_torrent.global_transform = xf
+		_torrent_mat.set_shader_parameter("offset", Vector2(0.0, -s))
+
+
+## The water's height on top of the wave `z` metres behind the front.
+func _wave_height_at(z: float) -> float:
+	for i in range(WAVE_CREST[0], WAVE_PROFILE.size() - 1):
+		var a: Vector2 = WAVE_PROFILE[i]
+		var b: Vector2 = WAVE_PROFILE[i + 1]
+		if z >= a.x and z <= b.x:
+			return lerpf(a.y, b.y, (z - a.x) / maxf(b.x - a.x, 0.001))
+	return WAVE_HEIGHT if z < 10.0 else 9.5
 
 
 ## Where the flood front is; before the start of the track it's extended straight back.

@@ -316,6 +316,7 @@ func _smoky_sky() -> void:
 	environment.fog_light_color = Color("4e3026")
 	environment.fog_density = 0.0055
 	environment.ambient_light_energy = 0.55
+	World.grade(environment, true)
 	# Black slag doesn't mirror the sky: without this the ground and walls
 	# catch the bright haze at grazing angles and read as pale sand.
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED

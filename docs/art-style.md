@@ -181,14 +181,17 @@ Each vehicle owns a `VehicleLook` (`scripts/vehicle_look.gd`). It holds the shar
 | The Smelter (war rig, Slag Run) | Hinge's old red cab with a clan-orange stripe and side armour, a hot windscreen slit, grille, an iron plough with spikes and a skull, the crucible in a brass cradle with glowing slag (also in the pouring lip), painted plough blades with spikes, soot-mouthed stacks, clan banners. The side lamps still flash before a swing |
 | Old Mother (Gearjaw's locomotive) | Riveted copper boiler with brass bands, a steam dome and whistle, a flared stack, the great skull with horns and magenta eyes on the smokebox, a brass cowcatcher, railings on the running boards, a cab with lit windows and a ladder, two banners, red-rimmed drive wheels with coupling rods. Vents, brake lights, the boiler glow and the shield work as before |
 | Water tanker (Brass Covenant) | Clean engineering, no spikes: a riveted copper cab with a guild-green band, portholes, a brass grille, round lamps and the guild's gauge badge; a brass tank with copper rings, rivets and domed ends, a hatch with a valve wheel, a railed catwalk, a ladder, outlet valves, the blue sight gauge in a brass frame, brass-rimmed wheels, white steam from the stack, a green pennant |
+| Ghost Drone (Neon Remnant) | A sun-yellowed white saucer with a dirty belly, panel seams, copper and teal livery rings and a stencilled "PROPERTY" number. It has a sensor dome, an antenna with a blinking red beacon, the kit eye (lens, bezel and a glowing pupil), four ducted rotors on booms that spin unmerged, a charge bay with hazard rings, and skids |
+| Wasp (swarm drone) | The same yellowed plastic as a wasp: a thorax and an abdomen with dark and copper stripes, a tail sting, four small ducted rotors, the red kit eye (it still flashes before the dive), and zap prongs under the nose that crackle blue while it warns and dives |
+| Sentinel (Neon Remnant escort car) | A low wedge of dark polished chrome over a gunmetal chassis. It has a splitter with a cyan light bar, cyan slit lamps and chevron, a louvred hood vent, fenders, magenta neon on the sills and shoulders, a smoked canopy with a magenta visor strip, and a sensor dome. At the back sit a winged spoiler with a magenta edge, red tail slits, and the arc emitter in a chrome ring with fins, which still charges up before each burst. The slick wheels have chrome rims and glowing cyan hubs |
 
 Check them with `tools/render_enemies.tscn`. It parks each enemy on sand and shoots it from the front and the back:
 
 ```bash
-xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker]
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp sentinel]
 ```
 
-Not yet redone: the drones and the sentinels (Ghost Drones and Neon Remnant). The Remnant's strongbox hauler keeps its chrome look.
+Every enemy vehicle is now redone. The Remnant's strongbox hauler keeps its chrome look.
 
 ## Mission skies (built 2026-12-12)
 
@@ -253,3 +256,50 @@ Slag geysers (`SlagGeyser`):
   - It shoots up, wobbles, then sinks back into the mouth.
   - Blobs rain from the top, sparks burst at the start and an orange flash lights the area.
   - A smoke puff follows once it's over.
+
+## Flood water (Spillway, built 2026-12-13)
+
+The Spillway's flood is drawn by `shaders/flood_water.gdshader`. The old wave was three see-through boxes; it is now one mesh built by `MissionSpillway._wave_mesh` from a side profile:
+- **Shape:** a steep face, 13 m high, rises from a toe 8–9 m behind the flood front to a curling crest. The flood water behind it stretches 250 m back up the riverbed. The wave is 260 m wide and sinks to a quarter of its height over the last 50 m at each end.
+- **Movement:** along its width the wave rises and sags, and the front bulges ahead or lags behind, so its top edge isn't a straight line. Swells roll over the water behind.
+- **Water:** dark grey-green with brown silt swirls. It is fairly rough, so it doesn't mirror the pale desert sky and read as sand.
+- **Foam:**
+  - a ragged white band on the crest;
+  - foam streaks pouring down the face;
+  - white water churning at the toe;
+  - foam rafts and flow lines drifting on the water behind.
+  
+  The pattern flows towards the front, so the water seems to rush over the crest.
+- **The lip:** its underside is darker, in its own shadow.
+- **On top:** wreckage rides the crest and tumbles over it: planks, barrels, a door, tyres and a fence panel. Fine spray flies off the crest.
+- **Caught:** while the water has you, the wave is hidden, as before, so the camera isn't inside it. A torrent surface, the same shader, then runs round the car at wheel height. Its pattern is fixed to the riverbed and flows on top of that. The fog in the water is lighter than before (0.03), so you can see the torrent.
+
+The chase camera sits 9 m behind the car and the wave's face 8 m behind the front, so on a straight road you mostly see the wave on curves and when it catches you. Check it with `tools/render_flood.tscn`. It parks the wave on the gorge road and saves `front.png`, `side.png`, `high.png` and `caught.png`:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_flood.tscn -- /tmp/flood
+```
+
+## Lighting and colour grading (built 2026-12-13)
+
+Every road's light comes from `World.add_environment`. Its grading is set by `World.grade(env, dusk)`. Before this, the haze, the bright sky light in the shade and the Filmic tone mapper turned every scene sepia: the buildings, the foam and the sand all came out the same beige.
+
+Daylight (the default):
+- **Sun:** warmer and a little stronger (`SUN_COLOR`, `SUN_ENERGY` 1.55).
+- **Shade:** the sky's light mixed about half and half with a cool blue (`AMBIENT_COOL`), so shadows read as shade, not as darker sand.
+- **Tone mapping:** ACES at exposure 0.92. Bright sand, white walls and the sky roll off instead of washing out.
+- **Grade:** contrast 1.1 and saturation 1.15. A per-channel curve (`adjustment_color_correction`) lifts the blacks a little, cools the shadows and warms the highlights.
+- **Haze:** the default fog is thinner (0.0048, was 0.006) and glows towards the sun (`fog_sun_scatter`), so the middle distance keeps its colour. Missions that thicken the fog (storm, flood, smoke) still do.
+
+Dusk (`dusk = true`, used by the Slag Run's smoke and Chrome Scar's dusk):
+- ACES crushed their dark asphalt and slag to black, so dusk keeps Filmic.
+- Contrast is gentler (1.04) and saturation 1.1, with the same curve.
+- The shade is the sky's own colour: the smoke's brown, the violet dusk.
+
+Check every road with `tools/render_missions.tscn`. It saves the chase view and a view from above the road for each mission, with the HUD hidden:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x540 res://tools/render_missions.tscn -- /tmp/missions [mission1 storm tanker gearjaw spillway glass_road slag_run chrome_scar]
+```
+
+The title picture (`art/menu/title.jpg`) has not been re-rendered. It is its own dusk scene, rendered with the Compatibility renderer.

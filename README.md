@@ -79,5 +79,17 @@ xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . -
 The enemy vehicles and the water tanker are built from the shared parts in `scripts/enemy_kit.gd` (see `docs/art-style.md`). To check them, take a front and a back picture of each:
 
 ```bash
-xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker]
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp sentinel]
+```
+
+The Spillway's flood wave (front, side, from above, and caught in it):
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_flood.tscn -- /tmp/flood
+```
+
+Every mission road with the game's lighting and colour grading (the chase view and a view from above):
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x540 res://tools/render_missions.tscn -- /tmp/missions
 ```

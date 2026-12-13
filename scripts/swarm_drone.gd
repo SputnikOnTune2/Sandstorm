@@ -34,23 +34,40 @@ var _pos: Vector3                 # own copy: an AnimatableBody's position reads
 var _placed: bool = false
 var _eye: StandardMaterial3D
 var _rotors: Array[Node3D] = []
+var _prong_glow: StandardMaterial3D
 var _zapped: bool = false
 
 
 func _build() -> void:
-	var shell := _material(Color("e8dfc4"), 0.7)
-	var dark := _material(Color("4a4a4a"), 0.6, 0.3)
-	Art.lumpy_sphere(self, 0.5, 0.55, Vector3.ZERO, shell)
-	Art.box(self, Vector3(1.6, 0.1, 0.22), Vector3.ZERO, dark)
-	Art.box(self, Vector3(0.22, 0.1, 1.6), Vector3.ZERO, dark)
+	# A wasp: the Ghost Drones' yellowed plastic, but a thorax and a striped
+	# abdomen, four little ducted rotors, the red eye, and zap prongs under
+	# the nose that crackle while it dives.
+	var shell := kit_mat("shell", Color("e8dfc4"), 0.55)
+	var dark := kit_mat("dark", Color("3a3a3a"), 0.6, 0.3)
+	var band := kit_mat("band", Color("c98a52"), 0.7)
+	EnemyKit.ball(self, 0.42, 0.5, Vector3(0, 0.02, -0.1), shell, 10)                  # thorax
+	var abdomen := EnemyKit.ball(self, 0.24, 0.48, Vector3(0, 0.08, 0.52), shell, 10)
+	abdomen.scale = Vector3(1, 1, 2.0)
+	for i in 3:
+		var z := 0.36 + i * 0.2
+		var t := (z - 0.52) / 0.48
+		var r := 0.24 * sqrt(1.0 - t * t) + 0.01
+		EnemyKit.ring(self, Vector3(0, 0.08, z), r, 0.09, Vector3.BACK, band if i == 1 else dark)
+	EnemyKit.cone_to(self, Vector3(0, 0.08, 0.98), Vector3(0, 0.0, 1.3), 0.06, dark)   # tail sting
 	_eye = Art.neon(Color(1.0, 0.1, 0.05), 2.0)
-	Art.lumpy_sphere(self, 0.18, 0.18, Vector3(0, -0.05, -0.45), _eye)
-	for p: Vector3 in [Vector3(0.8, 0.12, 0), Vector3(-0.8, 0.12, 0), Vector3(0, 0.12, 0.8), Vector3(0, 0.12, -0.8)]:
-		var rotor := Node3D.new()
-		rotor.position = p
-		add_child(rotor)
-		Art.box(rotor, Vector3(0.7, 0.03, 0.1), Vector3.ZERO, shell)
-		_rotors.append(rotor)
+	EnemyKit.eye(self, self, Vector3(0, 0.02, -0.5), 0.14, _eye)
+	for d: Vector3 in [Vector3(1, 0, 0.6), Vector3(-1, 0, 0.6), Vector3(1, 0, -0.9), Vector3(-1, 0, -0.9)]:
+		var tip := Vector3(d.x * 0.78, 0.16, d.z * 0.5)
+		EnemyKit.bar(self, Vector3(d.x * 0.25, 0.08, d.z * 0.2), tip, 0.08, dark)
+		_rotors.append(EnemyKit.rotor(self, self, tip, 0.3, shell, dark))
+	# Zap prongs: two little forks under the nose, the tips glowing.
+	_prong_glow = Art.neon(Color(0.55, 0.85, 1.0), 1.0)
+	for x: float in [-0.1, 0.1]:
+		EnemyKit.bar(self, Vector3(x, -0.15, -0.3), Vector3(x * 1.4, -0.35, -0.6), 0.04, dark)
+		EnemyKit.ball(self, 0.045, 0.045, Vector3(x * 1.4, -0.36, -0.62), _prong_glow, 6)
+	var keep: Array[Node] = []
+	keep.assign(_rotors)
+	merge_look(keep)
 	# No collision shape: a wasp zaps you on its dive, it doesn't crash into the car.
 	Sfx.loop("drone_hum", self, -8.0, 1.6)
 	_angle = randf() * TAU
@@ -116,6 +133,9 @@ func _physics_process(delta: float) -> void:
 			if _mode_time > 0.8:
 				_dive_timer = randf_range(1.8, 3.2)
 				_set_mode(Mode.ORBIT)
+	# The prongs crackle while it warns and dives.
+	var hot := mode == Mode.WARN or mode == Mode.DIVE
+	_prong_glow.emission_energy_multiplier = (4.0 + 4.0 * randf()) if hot else 1.0
 	# Steer: match the car's own velocity plus a pull towards the target.
 	var want := car.ball.linear_velocity + (target - _pos) * (7.0 if mode == Mode.DIVE else 4.0)
 	want = want.limit_length(max_speed)
