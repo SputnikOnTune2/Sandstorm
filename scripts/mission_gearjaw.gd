@@ -399,7 +399,7 @@ func _build_track() -> void:
 		{"name": "killing_floor", "until": 7, "wall_height": 12.0,
 			"wall_color": Art.RUST.lerp(Art.SAND, 0.2), "road_color": Art.SAND.darkened(0.2)},
 		{"name": "fortress", "until": 15, "wall_height": 14.0,
-			"wall_color": Art.RUST.darkened(0.25), "road_color": Color("3b302a")},
+			"wall_color": Art.RUST.darkened(0.25), "road_color": Color("3b302a"), "surface": "asphalt"},
 		{"name": "iron_mile", "until": 23, "wall_height": 1.5, "width": IRON_MILE_WIDTH,
 			"wall_color": Color("6e5f50"), "road_color": Color("5a4a3c")},
 	]

@@ -40,3 +40,7 @@ occlusion_target={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+ground_tint={
+"type": "vec3",
+"value": Vector3(0.584, 0.381, 0.147)
+}

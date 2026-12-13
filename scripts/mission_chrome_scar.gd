@@ -257,7 +257,7 @@ func _track_sections() -> Array[Dictionary]:
 		{"name": "corporate", "until": 5, "wall_height": 1.0, "width": 28.0,
 			"wall_color": Color("9aa0a6"), "road_color": Color("45474b"), "stripes": true},
 		{"name": "scar", "until": 9, "wall_height": 0.8, "width": 28.0,
-			"wall_color": Color("5a5552"), "road_color": Color("3e3b39")},
+			"wall_color": Color("5a5552"), "road_color": Color("3e3b39"), "surface": "asphalt"},
 		{"name": "checkpoint", "until": 12, "wall_height": 3.5,
 			"wall_color": Color("7e8288"), "road_color": Color("47484c"), "stripes": true},
 		{"name": "camp_run", "until": 14, "wall_height": 3.5,
@@ -268,10 +268,7 @@ func _track_sections() -> Array[Dictionary]:
 ## Dusk over the old corporate road: a violet sky, a copper horizon.
 func _dusk_sky() -> void:
 	horizon.style = "ruins"
-	var ground := get_node("Ground")
-	for c in ground.get_children():
-		if c is MeshInstance3D:
-			((c as MeshInstance3D).mesh as PlaneMesh).material = Art.mat(Color("3e3836"), 1.0)
+	World.set_ground(self, Color("3e3836"), "rubble")
 	World.set_sky_colors(environment.sky.sky_material, Color("262a4a"), Color("9a6a74"), Color("2a2628"))
 	environment.fog_light_color = Color("5e5068")
 	environment.fog_density = 0.0035

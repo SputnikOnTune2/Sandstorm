@@ -226,9 +226,9 @@ func _track_sections() -> Array[Dictionary]:
 		{"name": "fence", "until": 1, "wall_height": 1.6,
 			"wall_color": Color("9a9a96"), "road_color": Color("b8ab90")},
 		{"name": "glass_plain", "until": 5, "wall_height": 0.6, "width": 30.0,
-			"wall_color": Color("9fb0b3"), "road_color": Color("b3a88e")},
+			"wall_color": Color("9fb0b3"), "road_color": Color("b3a88e"), "surface": "glass"},
 		{"name": "relay_field", "until": 10, "wall_height": 0.6, "width": 30.0,
-			"wall_color": Color("94a5a8"), "road_color": Color("aca287")},
+			"wall_color": Color("94a5a8"), "road_color": Color("aca287"), "surface": "glass"},
 		{"name": "vault", "until": 12, "wall_height": 4.0,
 			"wall_color": Color("6a6e74"), "road_color": Color("5c5f64"), "stripes": true},
 	]
@@ -237,11 +237,7 @@ func _track_sections() -> Array[Dictionary]:
 ## Fused sand: pale and glassy under a hard white sky.
 func _glass_sky() -> void:
 	horizon.style = "spires"
-	var ground := get_node("Ground")
-	for c in ground.get_children():
-		if c is MeshInstance3D:
-			var m := Art.mat(Color("8c836e"), 0.8)
-			((c as MeshInstance3D).mesh as PlaneMesh).material = m
+	World.set_ground(self, Color("8c836e"), "glass", 0.8)
 	World.set_sky_colors(environment.sky.sky_material, Color("7f95a0"), Color("c9c4b4"), Art.SAND.darkened(0.3))
 	environment.fog_light_color = Color("b9b6aa")
 	environment.fog_density = 0.0045
