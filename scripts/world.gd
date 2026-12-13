@@ -22,11 +22,12 @@ static func add_environment(parent: Node) -> Environment:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	grade(env)
 	env.fog_enabled = true                 # Desert dust haze.
 	env.fog_light_color = Art.SKY
-	env.fog_density = 0.006
+	env.fog_density = 0.0048
 	env.fog_sky_affect = 0.15              # Clouds and sun show through the haze.
+	env.fog_sun_scatter = 0.2              # The haze glows towards the sun.
 	env.glow_enabled = true                # Lets the neon accents bloom.
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
@@ -34,12 +35,43 @@ static func add_environment(parent: Node) -> Environment:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_color = Color(1.0, 0.92, 0.8)
-	sun.light_energy = 1.3
+	sun.light_color = SUN_COLOR
+	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	parent.add_child(sun)
 	return env
+
+
+## Lighting and colour grading (docs/art-style.md). Daylight: a warm sun
+## against cool shade, ACES tone mapping so bright sand and sky roll off
+## instead of washing out, a little more contrast and saturation, and a split
+## tone (cool shadows, warm highlights) from a per-channel curve.
+## `dusk` (the Slag Run's smoke, Chrome Scar's dusk): ACES would crush their
+## dark roads to black, so Filmic, gentler contrast, and shade in the sky's colour.
+const SUN_COLOR := Color(1.0, 0.87, 0.7)
+const SUN_ENERGY := 1.55
+const AMBIENT_COOL := Color("7f93ad")
+
+
+static func grade(env: Environment, dusk: bool = false) -> void:
+	# Shade: daylight mixes a cool blue into the sky's light; dusk keeps the
+	# sky's own colour (the smoke's brown, the violet dusk).
+	env.ambient_light_color = AMBIENT_COOL
+	env.ambient_light_sky_contribution = 1.0 if dusk else 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if dusk else Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0 if dusk else 0.92
+	env.tonemap_white = 1.0 if dusk else 6.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.04 if dusk else 1.1
+	env.adjustment_saturation = 1.1 if dusk else 1.15
+	var curve := Gradient.new()
+	curve.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	curve.colors = PackedColorArray([Color(0.03, 0.04, 0.06), Color(0.245, 0.27, 0.295), Color(0.775, 0.75, 0.71), Color(1, 0.99, 0.96)])
+	var tex := GradientTexture1D.new()
+	tex.gradient = curve
+	tex.width = 256
+	env.adjustment_color_correction = tex
 
 
 ## Recolour the sky (shaders/desert_sky.gdshader). Ground horizon = sky horizon.

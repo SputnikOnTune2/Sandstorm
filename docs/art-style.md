@@ -279,3 +279,27 @@ The chase camera sits 9 m behind the car and the wave's face 8 m behind the fron
 ```bash
 xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_flood.tscn -- /tmp/flood
 ```
+
+## Lighting and colour grading (built 2026-12-13)
+
+Every road's light comes from `World.add_environment`. Its grading is set by `World.grade(env, dusk)`. Before this, the haze, the bright sky light in the shade and the Filmic tone mapper turned every scene sepia: the buildings, the foam and the sand all came out the same beige.
+
+Daylight (the default):
+- **Sun:** warmer and a little stronger (`SUN_COLOR`, `SUN_ENERGY` 1.55).
+- **Shade:** the sky's light mixed about half and half with a cool blue (`AMBIENT_COOL`), so shadows read as shade, not as darker sand.
+- **Tone mapping:** ACES at exposure 0.92. Bright sand, white walls and the sky roll off instead of washing out.
+- **Grade:** contrast 1.1 and saturation 1.15. A per-channel curve (`adjustment_color_correction`) lifts the blacks a little, cools the shadows and warms the highlights.
+- **Haze:** the default fog is thinner (0.0048, was 0.006) and glows towards the sun (`fog_sun_scatter`), so the middle distance keeps its colour. Missions that thicken the fog (storm, flood, smoke) still do.
+
+Dusk (`dusk = true`, used by the Slag Run's smoke and Chrome Scar's dusk):
+- ACES crushed their dark asphalt and slag to black, so dusk keeps Filmic.
+- Contrast is gentler (1.04) and saturation 1.1, with the same curve.
+- The shade is the sky's own colour: the smoke's brown, the violet dusk.
+
+Check every road with `tools/render_missions.tscn`. It saves the chase view and a view from above the road for each mission, with the HUD hidden:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x540 res://tools/render_missions.tscn -- /tmp/missions [mission1 storm tanker gearjaw spillway glass_road slag_run chrome_scar]
+```
+
+The title picture (`art/menu/title.jpg`) has not been re-rendered. It is its own dusk scene, rendered with the Compatibility renderer.

@@ -273,6 +273,7 @@ func _dusk_sky() -> void:
 	environment.fog_light_color = Color("5e5068")
 	environment.fog_density = 0.0035
 	environment.ambient_light_energy = 0.7
+	World.grade(environment, true)
 
 
 func _decorate() -> void:
