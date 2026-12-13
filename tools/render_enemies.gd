@@ -4,10 +4,10 @@ extends Node3D
 ##   xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- <out dir> [enemy ...]
 ## (A scene, not a -s script: the enemies need the game's autoloads.)
 ## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, mother, tanker (the
-## water tanker, not an enemy), ghost, wasp (default: all).
+## water tanker, not an enemy), ghost, wasp, sentinel (default: all).
 ## Writes <out dir>/<enemy>_front.png and <enemy>_back.png.
 
-const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo", "rig", "mother", "tanker", "ghost", "wasp"]
+const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo", "rig", "mother", "tanker", "ghost", "wasp", "sentinel"]
 
 var _out := ""
 var _queue: Array[String] = []
@@ -100,6 +100,9 @@ func _make(enemy_name: String) -> Node3D:
 		"ghost":
 			e = GhostDrone.new()
 			height = 3.0
+		"sentinel":
+			e = Sentinel.new()
+			height = Sentinel.HEIGHT
 		"wasp":
 			e = SwarmDrone.new()
 			(e as SwarmDrone).active = false

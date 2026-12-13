@@ -183,14 +183,15 @@ Each vehicle owns a `VehicleLook` (`scripts/vehicle_look.gd`). It holds the shar
 | Water tanker (Brass Covenant) | Clean engineering, no spikes: a riveted copper cab with a guild-green band, portholes, a brass grille, round lamps and the guild's gauge badge; a brass tank with copper rings, rivets and domed ends, a hatch with a valve wheel, a railed catwalk, a ladder, outlet valves, the blue sight gauge in a brass frame, brass-rimmed wheels, white steam from the stack, a green pennant |
 | Ghost Drone (Neon Remnant) | A sun-yellowed white saucer with a dirty belly, panel seams, copper and teal livery rings and a stencilled "PROPERTY" number. It has a sensor dome, an antenna with a blinking red beacon, the kit eye (lens, bezel and a glowing pupil), four ducted rotors on booms that spin unmerged, a charge bay with hazard rings, and skids |
 | Wasp (swarm drone) | The same yellowed plastic as a wasp: a thorax and an abdomen with dark and copper stripes, a tail sting, four small ducted rotors, the red kit eye (it still flashes before the dive), and zap prongs under the nose that crackle blue while it warns and dives |
+| Sentinel (Neon Remnant escort car) | A low wedge of dark polished chrome over a gunmetal chassis. It has a splitter with a cyan light bar, cyan slit lamps and chevron, a louvred hood vent, fenders, magenta neon on the sills and shoulders, a smoked canopy with a magenta visor strip, and a sensor dome. At the back sit a winged spoiler with a magenta edge, red tail slits, and the arc emitter in a chrome ring with fins, which still charges up before each burst. The slick wheels have chrome rims and glowing cyan hubs |
 
 Check them with `tools/render_enemies.tscn`. It parks each enemy on sand and shoots it from the front and the back:
 
 ```bash
-xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp]
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp sentinel]
 ```
 
-Not yet redone: the Sentinel (the Neon Remnant car). The Remnant's strongbox hauler keeps its chrome look.
+Every enemy vehicle is now redone. The Remnant's strongbox hauler keeps its chrome look.
 
 ## Mission skies (built 2026-12-12)
 
