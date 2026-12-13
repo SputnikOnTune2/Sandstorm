@@ -33,7 +33,6 @@ Everything is built in code (`scripts/`), with no imported assets, so it's easy 
    git clone https://github.com/SputnikOnTune2/Sandstorm.git
    cd Sandstorm
    ```
-   (Until PR #1 is merged, also run `git checkout ccr-d3f6205f-trknxl`.)
 3. Open Godot → *Import* → choose `Sandstorm/project.godot` → *Import & Edit* → press **⌘B** (or the ▶ button) to run.
    Or from the terminal, in the `Sandstorm` folder: `/Applications/Godot.app/Contents/MacOS/Godot --path .`
 4. Smoke test on the Mac:
