@@ -181,14 +181,16 @@ Each vehicle owns a `VehicleLook` (`scripts/vehicle_look.gd`). It holds the shar
 | The Smelter (war rig, Slag Run) | Hinge's old red cab with a clan-orange stripe and side armour, a hot windscreen slit, grille, an iron plough with spikes and a skull, the crucible in a brass cradle with glowing slag (also in the pouring lip), painted plough blades with spikes, soot-mouthed stacks, clan banners. The side lamps still flash before a swing |
 | Old Mother (Gearjaw's locomotive) | Riveted copper boiler with brass bands, a steam dome and whistle, a flared stack, the great skull with horns and magenta eyes on the smokebox, a brass cowcatcher, railings on the running boards, a cab with lit windows and a ladder, two banners, red-rimmed drive wheels with coupling rods. Vents, brake lights, the boiler glow and the shield work as before |
 | Water tanker (Brass Covenant) | Clean engineering, no spikes: a riveted copper cab with a guild-green band, portholes, a brass grille, round lamps and the guild's gauge badge; a brass tank with copper rings, rivets and domed ends, a hatch with a valve wheel, a railed catwalk, a ladder, outlet valves, the blue sight gauge in a brass frame, brass-rimmed wheels, white steam from the stack, a green pennant |
+| Ghost Drone (Neon Remnant) | A sun-yellowed white saucer with a dirty belly, panel seams, copper and teal livery rings and a stencilled "PROPERTY" number. It has a sensor dome, an antenna with a blinking red beacon, the kit eye (lens, bezel and a glowing pupil), four ducted rotors on booms that spin unmerged, a charge bay with hazard rings, and skids |
+| Wasp (swarm drone) | The same yellowed plastic as a wasp: a thorax and an abdomen with dark and copper stripes, a tail sting, four small ducted rotors, the red kit eye (it still flashes before the dive), and zap prongs under the nose that crackle blue while it warns and dives |
 
 Check them with `tools/render_enemies.tscn`. It parks each enemy on sand and shoots it from the front and the back:
 
 ```bash
-xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker]
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp]
 ```
 
-Not yet redone: the drones and the sentinels (Ghost Drones and Neon Remnant). The Remnant's strongbox hauler keeps its chrome look.
+Not yet redone: the Sentinel (the Neon Remnant car). The Remnant's strongbox hauler keeps its chrome look.
 
 ## Mission skies (built 2026-12-12)
 

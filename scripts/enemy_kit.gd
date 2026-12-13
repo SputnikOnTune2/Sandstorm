@@ -220,3 +220,52 @@ static func ring(parent: Node3D, pos: Vector3, radius: float, thickness: float, 
 		mi.basis = Basis(ax.normalized(), Vector3.UP.angle_to(n))
 	parent.add_child(mi)
 	return mi
+
+
+## A smooth ellipsoid (drone hulls): `radius` across, `height` tall.
+static func ball(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material, segments: int = 12) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	mesh.rings = maxi(segments / 2, 4)
+	mesh.material = material
+	return Art._add(parent, mesh, pos)
+
+
+## A ducted rotor for the Ghost Drones: a ring duct on struts round a motor
+## hub, and a two-blade prop. Returns the prop's node (spin it about Y; keep
+## it out of VehicleLook.merge).
+static func rotor(e, parent: Node3D, pos: Vector3, radius: float, shell: Material, dark: Material) -> Node3D:
+	EnemyKit.ring(parent, pos, radius, radius * 0.16, Vector3.UP, shell)
+	EnemyKit.ring(parent, pos + Vector3(0, radius * 0.06, 0), radius * 0.93, radius * 0.06, Vector3.UP, dark)
+	Art.cylinder(parent, radius * 0.16, radius * 0.3, pos, dark, 8)                          # motor
+	for a: float in [0.0, PI * 0.5]:
+		var strut := Art.box(parent, Vector3(radius * 2.0, radius * 0.05, radius * 0.07), pos + Vector3(0, -radius * 0.06, 0), dark)
+		strut.rotation.y = a + PI * 0.25
+	var prop := Node3D.new()
+	prop.position = pos + Vector3(0, radius * 0.12, 0)
+	parent.add_child(prop)
+	Art.box(prop, Vector3(radius * 1.75, radius * 0.03, radius * 0.16), Vector3.ZERO, _l(e).mat("prop", Color("2a2826"), 0.6))
+	return prop
+
+
+## The one glowing eye in a dark housing, facing -Z: bezel, lens, pupil.
+static func eye(e, parent: Node3D, pos: Vector3, size: float, glow: Material) -> void:
+	var housing := Art.cylinder(parent, size * 1.25, size * 0.7, pos, _l(e).mat("eye_housing", Color("1e1d1c"), 0.4, 0.5), 12)
+	housing.rotation.x = PI / 2.0
+	EnemyKit.ring(parent, pos + Vector3(0, 0, -size * 0.36), size * 1.2, size * 0.16, Vector3.BACK, _l(e).mat("bezel", Color("6a6560"), 0.4, 0.7))
+	var lens := EnemyKit.ball(parent, size, size * 0.9, pos + Vector3(0, 0, -size * 0.3), glow, 10)
+	lens.scale = Vector3(1, 1, 0.6)
+	EnemyKit.ball(parent, size * 0.4, size * 0.4, pos + Vector3(0, 0, -size * 0.75), _l(e).glow("pupil", Color(1.0, 0.85, 0.7), 6.0), 8)
+
+
+## A cone from `base` to `point` (stings, horns).
+static func cone_to(parent: Node3D, base: Vector3, point: Vector3, radius: float, material: Material) -> MeshInstance3D:
+	var d := point - base
+	var c := Art.cone(parent, radius, d.length(), Vector3.ZERO, material)
+	var n := d.normalized()
+	var axis := Vector3.UP.cross(n)
+	var basis := Basis() if axis.length() < 0.001 else Basis(axis.normalized(), Vector3.UP.angle_to(n))
+	c.transform = Transform3D(basis, (base + point) * 0.5)
+	return c

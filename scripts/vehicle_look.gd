@@ -123,7 +123,7 @@ func _merge_into(target: Node3D, nodes: Array, keep: Array[Node]) -> void:
 ## Adds `n` (and the meshes in it, if it's a plain group) to `tools`; returns
 ## true when all of it was taken (so the caller may drop the group).
 func _collect(n: Node, parent_xf: Transform3D, tools: Dictionary, used: Array[Node], keep: Array[Node]) -> bool:
-	if n in keep or n in _wheels or not (n is Node3D) or (n as Node3D).top_level or not (n as Node3D).visible:
+	if not (n is Node3D) or n in keep or n in _wheels or (n as Node3D).top_level or not (n as Node3D).visible:
 		return false
 	var xf := parent_xf * (n as Node3D).transform
 	if n is MeshInstance3D:

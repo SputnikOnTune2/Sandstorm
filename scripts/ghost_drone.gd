@@ -21,23 +21,62 @@ var _retarget: float = 0.0
 var _drop_timer: float = 2.5
 var _time: float = 0.0
 var _rotors: Array[Node3D] = []
+var _beacon: StandardMaterial3D
 
 
 func _build() -> void:
 	ram_threshold = 3.0   # If you manage to bump one (it flies low over ramps), it counts.
-	var shell := _material(Color("e8dfc4"), 0.7)       # sun-yellowed white plastic
-	var dark := _material(Color("4a4a4a"), 0.6, 0.3)
-	Art.lumpy_sphere(self, 1.1, 1.3, Vector3.ZERO, shell)                     # body
-	Art.box(self, Vector3(3.4, 0.18, 0.4), Vector3.ZERO, dark)                # arms
-	Art.box(self, Vector3(0.4, 0.18, 3.4), Vector3.ZERO, dark)
-	Art.lumpy_sphere(self, 0.32, 0.32, Vector3(0, -0.05, -1.0), Art.neon(Color(1.0, 0.1, 0.05), 4.0))   # the one red eye
-	for p: Vector3 in [Vector3(1.6, 0.2, 0), Vector3(-1.6, 0.2, 0), Vector3(0, 0.2, 1.6), Vector3(0, 0.2, -1.6)]:
-		var rotor := Node3D.new()
-		rotor.position = p
-		add_child(rotor)
-		Art.box(rotor, Vector3(1.4, 0.05, 0.18), Vector3.ZERO, shell)
-		_rotors.append(rotor)
+	var shell := kit_mat("shell", Color("e8dfc4"), 0.55)          # sun-yellowed white plastic
+	var dirty := kit_mat("shell_dirty", Color("c9b98f"), 0.8)     # sand-stained underside
+	var dark := kit_mat("dark", Color("4a4a4a"), 0.6, 0.3)
+	var seam := kit_mat("seam", Color("2e2c2a"), 0.7)
+	# Hull: a smooth shell over a stained belly, panel seams, the company's
+	# faded livery (whose company, nobody knows).
+	EnemyKit.ball(self, 1.15, 1.1, Vector3(0, 0.08, 0), shell, 14)
+	EnemyKit.ball(self, 1.05, 0.8, Vector3(0, -0.22, 0), dirty, 14)
+	EnemyKit.ring(self, Vector3(0, -0.05, 0), 1.12, 0.06, Vector3.UP, seam)
+	EnemyKit.ring(self, Vector3(0, 0.3, 0), 1.03, 0.1, Vector3.UP, kit_mat("livery", Color("c98a52"), 0.7))
+	EnemyKit.ring(self, Vector3(0, 0.42, 0), 0.94, 0.05, Vector3.UP, kit_mat("livery2", Color("5f8a86"), 0.7))
+	EnemyKit.ring(self, Vector3(0, 0.6, 0), 0.5, 0.05, Vector3.UP, seam)                 # top hatch
+	for side: float in [-1.0, 1.0]:
+		var stencil := Label3D.new()
+		stencil.text = "PROPERTY\n%02d" % (randi() % 90 + 10)
+		stencil.font_size = 40
+		stencil.pixel_size = 0.008
+		stencil.outline_size = 0
+		stencil.modulate = Color(0.25, 0.23, 0.21, 0.75)
+		stencil.position = Vector3(side * 1.06, 0.02, 0.15)
+		stencil.rotation.y = side * PI / 2.0
+		stencil.double_sided = false
+		add_child(stencil)
+	# Sensor dome and an antenna with a blinking beacon.
+	EnemyKit.ball(self, 0.32, 0.32, Vector3(0, 0.62, 0.15), kit_mat("glass", Color("1c2226"), 0.15, 0.3), 10)
+	EnemyKit.bar(self, Vector3(0.3, 0.55, 0.45), Vector3(0.38, 1.35, 0.55), 0.04, dark)
+	_beacon = Art.neon(Color(1.0, 0.15, 0.1), 3.0)
+	EnemyKit.ball(self, 0.07, 0.07, Vector3(0.38, 1.38, 0.55), _beacon, 6)
+	# The one red eye.
+	EnemyKit.eye(self, self, Vector3(0, -0.02, -1.02), 0.3, Art.neon(Color(1.0, 0.1, 0.05), 4.0))
+	# Four booms out to ducted rotors (on the diagonals, clear of the eye).
+	for d: Vector3 in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+		var tip := d.normalized() * 1.7 + Vector3(0, 0.12, 0)
+		EnemyKit.bar(self, d.normalized() * 0.8, tip, 0.18, dark)
+		EnemyKit.bar(self, d.normalized() * 0.75 + Vector3(0, 0.1, 0), d.normalized() * 1.25 + Vector3(0, 0.15, 0), 0.14, shell)
+		_rotors.append(EnemyKit.rotor(self, self, tip + Vector3(0, 0.05, 0), 0.62, shell, dark))
+	# The charge bay underneath, a charge hanging in it (hazard bands).
+	Art.box(self, Vector3(0.8, 0.2, 0.8), Vector3(0, -0.62, 0.1), dark)
+	Art.cylinder(self, 0.24, 0.5, Vector3(0, -0.85, 0.1), kit_mat("charge", Color("2a2826"), 0.6, 0.3), 10)
+	for y: float in [-0.75, -0.95]:
+		EnemyKit.ring(self, Vector3(0, y, 0.1), 0.25, 0.06, Vector3.UP, kit_mat("hazard", Color("e0b030"), 0.6))
+	# Skids.
+	for x: float in [-0.55, 0.55]:
+		EnemyKit.bar(self, Vector3(x, -0.4, -0.3), Vector3(x * 1.2, -0.95, -0.4), 0.06, dark)
+		EnemyKit.bar(self, Vector3(x, -0.4, 0.5), Vector3(x * 1.2, -0.95, 0.6), 0.06, dark)
+		EnemyKit.bar(self, Vector3(x * 1.2, -0.95, -0.7), Vector3(x * 1.2, -0.95, 0.9), 0.07, dark)
+	add_damage_smoke(Vector3(0, 0.3, 0.3), 1.2)
 	_add_box_collision(Vector3(2.4, 1.4, 2.4), Vector3.ZERO)
+	var keep: Array[Node] = []
+	keep.assign(_rotors)
+	merge_look(keep)
 	Sfx.loop("drone_hum", self)
 	_lane_target = lane
 	if track != null:
@@ -52,6 +91,7 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	for r in _rotors:
 		r.rotation.y += 30.0 * delta
+	_beacon.emission_energy_multiplier = 6.0 if fmod(_time, 1.2) < 0.12 else 0.3
 	var old := global_position
 	if active and car != null:
 		var player_s := track.closest_offset(car.model.global_position)
