@@ -166,7 +166,7 @@ Each vehicle owns a `VehicleLook` (`scripts/vehicle_look.gd`). It holds the shar
   - riders with spiked shoulder pads, a helmet, brass goggles, a dust scarf and a red mohawk;
   - spikes, skull trophies, caged headlamps, riveted plates and rag banners on poles;
   - exhausts that puff smoke, and dust behind the rear wheels when moving.
-- **Hit flash:** materials come from `Enemy.kit_mat` (`VehicleLook.mat`), shared per vehicle and made by the vehicle's own material factory, so the whole vehicle flashes when hit.
+- **Materials:** they come from `Enemy.kit_mat` (`VehicleLook.mat`), shared per vehicle and made by the vehicle's own material factory, so the whole vehicle darkens when it's wrecked. Hits don't flash the body any more (the auto-gun hits ~8 times a second, so it strobed). The gun's beam, the sparks and the health bar show the hits instead (see "Auto-gun beam").
 - **Damage smoke:** bigger vehicles trail dark smoke below 40% health (`add_damage_smoke`).
 - **Draw calls:** at the end of its build, each enemy calls `merge_look()`. This merges its static parts into one mesh per material, and each wheel's parts into its spinning node, so an enemy is about 25–55 draw calls instead of 80–150. Moving parts, such as the truck turret, are passed in `keep`.
 
@@ -303,3 +303,11 @@ xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . -
 ```
 
 The title picture (`art/menu/title.jpg`) has not been re-rendered. It is its own dusk scene, rendered with the Compatibility renderer.
+
+## Auto-gun beam (built 2026-12-13)
+
+The auto-gun fires about 8 times a second. Each hit used to flash the whole enemy, which strobed. Now hits show through the gun:
+- **The beam:** a hot core with a soft additive glow, from the muzzle to what the gun is hitting. It stays on while the gun fires (1.6 fire intervals after the last shot) and follows the muzzle and the target every frame. Each shot pulses it wider and brighter, then it fades back.
+- **Blocked shots:** when a shot hits a wall or another enemy, the beam ends there.
+- **The target:** sparks at the hit point (at most every 0.12 s per enemy), the hit sound and the health bar.
+- **No flash:** enemy bodies no longer flash. The escorted water tanker and the Remnant strongbox still flash when enemies hit them, as a warning that your escort is taking damage.

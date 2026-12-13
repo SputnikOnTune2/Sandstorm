@@ -80,6 +80,8 @@ func _build() -> void:
 	EnemyKit.banner(self, self, Vector3(-1.6, 3.4, 5.6), 2.4)
 	# The boiler: copper, brass bands, rivet rows, a steam dome and a whistle.
 	_boiler_mat = _material(Art.COPPER.darkened(0.1), 0.45, 0.7)
+	_boiler_mat.emission_enabled = true   # glows while the boiler is weak
+	_boiler_mat.emission = Color.BLACK
 	var boiler := Art.cylinder(self, 1.7, 8.0, Vector3(0, 1.2, -2.2), _boiler_mat, 14)
 	boiler.rotation.x = PI / 2.0
 	for z: float in [-5.6, -4.0, -2.2, -0.4, 1.2]:
