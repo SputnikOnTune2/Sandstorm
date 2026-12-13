@@ -120,7 +120,7 @@ func _build() -> void:
 	_muzzle.position = Vector3(0, 0.3, 2.6)
 	add_child(_muzzle)
 	_add_box_collision(Vector3(2.6, 1.4, 5.6), Vector3(0, 0.2, -0.3))
-	merge_look()
+	merge_look([_muzzle])
 	if track != null:
 		global_transform = track.transform_at(progress, lane, HEIGHT)
 
