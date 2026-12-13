@@ -29,7 +29,11 @@ env:
   GODOT_VERSION: "4.4.1"
   GODOT_SHA512: "ef4e76880a514257175544952c61191106fdef3095b909bafed9fcbeb230c3e5533920a0f3012882dd4bbde83028a67549825794e2d2c3cf76eba7918b71370e"
   TEMPLATES_SHA512: "8f461c7d6e91a0fbabfc95b1e4ca70ff1732c6f2920956a16b086ec2a85b5f7e238baf4dbce60dcc5630fae3bcb9a1fa2ae2027b92cb495c02d082705715e441"
-  VERSION_NAME: "0.1.${{ github.run_number }}"
+  # The fork's build counter restarted at 1, but phones may still have a build from the
+  # original repo with a higher version code, and Android refuses to install a lower one.
+  # So fork builds are 0.2.<run> with version code 1000 + <run> (see the export step).
+  VERSION_NAME: "0.2.${{ github.run_number }}"
+  VERSION_CODE_OFFSET: 1000
   RETENTION_DAYS: 3
 
 jobs:
@@ -101,7 +105,9 @@ jobs:
       - name: Export APK (unsigned)
         run: |
           set -e
-          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/; s/^version\/name=.*/version\/name=\"${VERSION_NAME}\"/; s/^package\/signed=.*/package\/signed=false/" export_presets.cfg
+          VERSION_CODE=$((VERSION_CODE_OFFSET + ${{ github.run_number }}))
+          echo "Version ${VERSION_NAME}, version code ${VERSION_CODE}"
+          sed -i "s/^version\/code=.*/version\/code=${VERSION_CODE}/; s/^version\/name=.*/version\/name=\"${VERSION_NAME}\"/; s/^package\/signed=.*/package\/signed=false/" export_presets.cfg
           mkdir -p build
           godot --headless --path . --import
           godot --headless --path . --export-release "Android" build/unsigned.apk
