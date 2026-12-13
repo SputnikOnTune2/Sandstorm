@@ -30,6 +30,8 @@ var waiting_for: String = ""
 var _alive: bool = true
 var _flash: float = 0.0
 var _materials: Array[StandardMaterial3D] = []
+## Built with EnemyKit: brass-rimmed wheels that spin, dust, steam.
+var look := VehicleLook.new(self, _material)
 
 
 func _ready() -> void:
@@ -90,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		progress += speed * delta
 	global_transform = track.transform_at(progress, lane, HEIGHT)
 	velocity = (global_position - old) / delta if delta > 0.0 else Vector3.ZERO
+	look.animate(delta, velocity, _alive, health_fraction())
 
 
 func _wreck() -> void:
@@ -126,30 +129,103 @@ func _material(color: Color, roughness: float = 0.8, metallic: float = 0.0) -> S
 	return m
 
 
-## Brass Covenant tanker: copper cab, a big brass water tank with gauge rings,
-## a glass sight-gauge showing the water (the only cool colour on it).
+## Brass Covenant tanker: a riveted copper cab with portholes and the guild's
+## gauge badge, a big brass water tank with copper rings, a hatch, a catwalk
+## and valves, the glass sight-gauge showing the water (the only cool colour
+## on it). Clean engineering: no spikes, steam instead of soot.
 func _build() -> void:
-	var copper := _material(Art.COPPER, 0.45, 0.7)
-	var brass := _material(Art.BRASS, 0.35, 0.85)
-	var dark := _material(Art.OIL)
-	Art.box(self, Vector3(3.0, 2.4, 2.6), Vector3(0, 0.5, -4.2), copper)          # cab
-	Art.box(self, Vector3(2.6, 0.6, 0.4), Vector3(0, 1.0, -5.5), dark)            # windscreen
-	Art.box(self, Vector3(3.2, 0.5, 8.6), Vector3(0, -0.6, 0.8), dark)            # chassis
-	var tank := Art.cylinder(self, 1.6, 7.6, Vector3(0, 1.0, 1.0), brass, 12)
+	var copper := look.mat("copper", Art.COPPER, 0.45, 0.7)
+	var brass := look.mat("brass", Art.BRASS, 0.35, 0.85)
+	var dark := look.mat("oil", Art.OIL, 0.8, 0.3)
+	var iron := look.mat("iron", Color("3d3833"), 0.6, 0.5)
+	var green := look.mat("guild", Color("2f5a4a"), 0.7, 0.2)
+	var rivet := look.mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7)
+	var glass := look.glow("window", Color(1.0, 0.8, 0.5), 0.8)
+	var water := Art.neon(Color("4fa3c7"), 1.5)
+	# Chassis, running boards.
+	Art.box(self, Vector3(3.2, 0.5, 8.6), Vector3(0, -0.6, 0.8), dark)
+	for x: float in [-1.0, 1.0]:
+		Art.box(self, Vector3(0.5, 0.08, 7.4), Vector3(x * 1.65, -0.3, 0.6), iron)
+	# Cab: copper with a guild-green band, round portholes, riveted seams.
+	Art.box(self, Vector3(3.0, 2.4, 2.6), Vector3(0, 0.5, -4.2), copper)
+	Art.box(self, Vector3(3.04, 0.3, 2.64), Vector3(0, -0.4, -4.2), green)
+	Art.box(self, Vector3(3.2, 0.25, 2.9), Vector3(0, 1.8, -4.2), brass)                 # roof rim
+	Art.box(self, Vector3(2.6, 0.6, 0.12), Vector3(0, 1.0, -5.5), dark)                  # windscreen frame
+	for x: float in [-0.65, 0.65]:
+		Art.box(self, Vector3(1.0, 0.45, 0.06), Vector3(x, 1.0, -5.57), glass)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-4.7, -3.7]:
+			var port := Art.cylinder(self, 0.26, 0.08, Vector3(x * 1.51, 1.0, z), glass, 10)
+			port.rotation.z = PI / 2.0
+			EnemyKit.ring(self, Vector3(x * 1.53, 1.0, z), 0.28, 0.07, Vector3.RIGHT, brass)
+		for z: float in [-5.3, -4.6, -3.9, -3.1]:
+			Art.box(self, Vector3(0.05, 0.06, 0.06), Vector3(x * 1.52, 0.2, z), rivet)
+			Art.box(self, Vector3(0.05, 0.06, 0.06), Vector3(x * 1.52, 1.6, z), rivet)
+	# Front: brass grille, round lamps, the guild's gauge badge, a clean bumper.
+	Art.box(self, Vector3(2.0, 0.8, 0.1), Vector3(0, -0.05, -5.52), dark)
+	for i in 8:
+		Art.box(self, Vector3(0.06, 0.75, 0.08), Vector3((float(i) / 7.0 - 0.5) * 1.8, -0.05, -5.58), brass)
+	for x: float in [-1.15, 1.15]:
+		EnemyKit.headlight(self, self, Vector3(x, 0.2, -5.6), 0.22)
+	var badge := Art.cylinder(self, 0.36, 0.08, Vector3(0, 0.6, -5.6), look.mat("badge", Color("e8dcb8"), 0.5), 12)
+	badge.rotation.x = PI / 2.0
+	EnemyKit.ring(self, Vector3(0, 0.6, -5.64), 0.38, 0.08, Vector3.BACK, brass)
+	var needle := Art.box(self, Vector3(0.04, 0.28, 0.02), Vector3(0.05, 0.66, -5.66), look.mat("needle", Art.RUSTBORN_RED, 0.5))
+	needle.rotation.z = -0.6
+	Art.box(self, Vector3(3.2, 0.35, 0.3), Vector3(0, -0.6, -5.6), brass)
+	# Steam stack on the cab, with a brass whistle; a guild pennant.
+	Art.cylinder(self, 0.18, 1.2, Vector3(0.7, 2.4, -3.4), copper, 8)
+	EnemyKit.ring(self, Vector3(0.7, 3.0, -3.4), 0.2, 0.06, Vector3.UP, brass)
+	look.add_exhaust(Vector3(0.7, 3.05, -3.4), Color(0.92, 0.9, 0.86))
+	Art.cylinder(self, 0.07, 0.4, Vector3(-0.6, 2.1, -3.6), brass, 6)
+	EnemyKit.banner(self, self, Vector3(-1.2, 1.9, -3.2), 1.6, Color("2f5a4a"))
+	# The tank: brass, copper rings, rivet rows, domed ends.
+	var tank := Art.cylinder(self, 1.6, 7.6, Vector3(0, 1.0, 1.0), brass, 14)
 	tank.rotation.x = PI / 2.0
 	for z: float in [-1.8, 1.0, 3.8]:
-		var ring := Art.cylinder(self, 1.68, 0.25, Vector3(0, 1.0, z), copper, 12)
-		ring.rotation.x = PI / 2.0
-	var gauge := Art.box(self, Vector3(0.25, 1.6, 0.25), Vector3(1.62, 1.0, 1.0), Art.neon(Color("4fa3c7"), 1.5))
+		EnemyKit.ring(self, Vector3(0, 1.0, z), 1.64, 0.25, Vector3.BACK, copper)
+	for z: float in [-2.8, 4.8]:
+		var dome := Art.lumpy_sphere(self, 1.55, 1.2, Vector3(0, 1.0, z), brass)
+		dome.scale = Vector3(1.0, 1.0, 0.5)
+	for i in 9:
+		var a := -PI * 0.45 + PI * 0.9 * float(i) / 8.0
+		for z: float in [-0.4, 2.4]:
+			Art.box(self, Vector3(0.07, 0.07, 0.07), Vector3(sin(a) * 1.62, 1.0 + cos(a) * 1.62, z), rivet)
+	# Hatch with a valve wheel, a catwalk with rails, a ladder at the back.
+	Art.cylinder(self, 0.5, 0.3, Vector3(0, 2.7, 1.0), copper, 12)
+	EnemyKit.ring(self, Vector3(0, 2.95, 1.0), 0.3, 0.06, Vector3.UP, brass)
+	Art.box(self, Vector3(0.8, 0.08, 6.4), Vector3(0, 2.62, 1.0), iron)
+	for x: float in [-0.4, 0.4]:
+		EnemyKit.bar(self, Vector3(x, 3.2, -2.0), Vector3(x, 3.2, 4.0), 0.05, brass)
+		for z: float in [-2.0, 1.0, 4.0]:
+			EnemyKit.bar(self, Vector3(x, 2.62, z), Vector3(x, 3.2, z), 0.05, brass)
+	for y: float in [-0.2, 0.3, 0.8, 1.3, 1.8, 2.3]:
+		Art.box(self, Vector3(0.7, 0.05, 0.05), Vector3(0.9, y, 5.15), iron)
+	for x: float in [0.55, 1.25]:
+		EnemyKit.bar(self, Vector3(x, -0.4, 5.15), Vector3(x, 2.6, 5.15), 0.06, iron)
+	# Outlet valves at the back, a pressure gauge.
+	for x: float in [-0.9, -0.3]:
+		var pipe := Art.cylinder(self, 0.14, 0.6, Vector3(x, -0.1, 5.3), copper, 8)
+		pipe.rotation.x = PI / 2.0
+		EnemyKit.ring(self, Vector3(x, -0.1, 5.62), 0.2, 0.05, Vector3.BACK, look.mat("valve", Art.RUSTBORN_RED.darkened(0.1), 0.6))
+	var gauge_dial := Art.cylinder(self, 0.2, 0.06, Vector3(-0.6, 0.6, 5.15), look.mat("badge", Color("e8dcb8"), 0.5), 10)
+	gauge_dial.rotation.x = PI / 2.0
+	# The sight gauge: water showing through glass in a brass frame.
+	var gauge := Art.box(self, Vector3(0.25, 1.6, 0.25), Vector3(1.62, 1.0, 1.0), water)
 	gauge.name = "SightGauge"
-	Art.cylinder(self, 0.18, 1.2, Vector3(0.7, 2.9, -1.0), copper, 6)             # steam stack
+	for y: float in [0.15, 1.85]:
+		Art.box(self, Vector3(0.35, 0.1, 0.35), Vector3(1.62, y, 1.0), brass)
+	# Fenders and wheels (brass rims).
 	for x: float in [-1.55, 1.55]:
 		for z: float in [-4.2, -0.8, 2.0, 4.2]:
-			var wheel := Art.cylinder(self, 0.85, 0.6, Vector3(x, -0.85, z), dark, 8)
-			wheel.rotation.z = PI / 2.0
+			Art.box(self, Vector3(0.7, 0.07, 1.9), Vector3(x, 0.15, z), copper)
+			EnemyKit.wheel(self, self, Vector3(x, -0.85, z), 0.85, 0.6, signf(x), Art.BRASS.darkened(0.25))
+		EnemyKit.dust(self, self, Vector3(x, -1.6, 5.0), 1.6)
+	look.add_damage_smoke(Vector3(0, 1.8, -4.2), 1.6)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(3.4, 3.6, 11.6)
 	shape.shape = box
 	shape.position = Vector3(0, 0.6, 0)
 	add_child(shape)
+	look.merge([gauge])

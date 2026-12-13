@@ -3,16 +3,17 @@ extends Node3D
 ## (docs/art-style.md, "Enemy vehicles"):
 ##   xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- <out dir> [enemy ...]
 ## (A scene, not a -s script: the enemies need the game's autoloads.)
-## Enemies: bike, buggy, siphon, cutter, escort, cargo (default: all).
+## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, mother, tanker (the
+## water tanker, not an enemy) (default: all).
 ## Writes <out dir>/<enemy>_front.png and <enemy>_back.png.
 
-const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo"]
+const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo", "rig", "mother", "tanker"]
 
 var _out := ""
 var _queue: Array[String] = []
 var _scene: Node3D
 var _camera: Camera3D
-var _enemy: Enemy
+var _enemy: Node3D
 var _name := ""
 var _step := 0
 var _wait := 0
@@ -68,8 +69,8 @@ func _process(_d: float) -> void:
 	_step += 1
 
 
-func _make(enemy_name: String) -> Enemy:
-	var e: Enemy
+func _make(enemy_name: String) -> Node3D:
+	var e: Node3D
 	var height := 0.9
 	match enemy_name:
 		"bike":
@@ -87,7 +88,17 @@ func _make(enemy_name: String) -> Enemy:
 			t.kind = enemy_name
 			e = t
 			height = ConvoyTruck.HEIGHT
-	e.max_health = 10.0     # No health bar in the picture.
+		"rig":
+			e = WarRig.new()
+			height = WarRig.HEIGHT
+		"mother":
+			e = OldMother.new()
+			height = OldMother.HEIGHT
+		"tanker":
+			e = WaterTanker.new()
+			height = WaterTanker.HEIGHT
+	if e is Enemy:
+		(e as Enemy).max_health = 10.0     # No health bar in the picture.
 	e.position = Vector3(0, height, 0)
 	return e
 

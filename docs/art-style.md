@@ -157,14 +157,16 @@ xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . -
 
 ## Enemy vehicles (built 2026-12-13)
 
-The Rustborn and clan vehicles are built from shared parts in `scripts/enemy_kit.gd` (`EnemyKit`). Their collision boxes didn't change, so gameplay is the same.
+The Rustborn and clan vehicles, the two bosses and the water tanker are built from shared parts in `scripts/enemy_kit.gd` (`EnemyKit`). Their collision boxes didn't change, so gameplay is the same.
+
+Each vehicle owns a `VehicleLook` (`scripts/vehicle_look.gd`). It holds the shared materials, the spinning wheels, dust, exhaust and damage smoke, and does the mesh merging. `Enemy` owns one, and so does the `WaterTanker`, which isn't an enemy.
 
 - **Shared parts:**
   - spoked wheels with tread lugs, which spin with the vehicle's speed;
   - riders with spiked shoulder pads, a helmet, brass goggles, a dust scarf and a red mohawk;
   - spikes, skull trophies, caged headlamps, riveted plates and rag banners on poles;
   - exhausts that puff smoke, and dust behind the rear wheels when moving.
-- **Hit flash:** materials come from `Enemy.kit_mat`, shared per enemy, so the whole vehicle flashes when hit.
+- **Hit flash:** materials come from `Enemy.kit_mat` (`VehicleLook.mat`), shared per vehicle and made by the vehicle's own material factory, so the whole vehicle flashes when hit.
 - **Damage smoke:** bigger vehicles trail dark smoke below 40% health (`add_damage_smoke`).
 - **Draw calls:** at the end of its build, each enemy calls `merge_look()`. This merges its static parts into one mesh per material, and each wheel's parts into its spinning node, so an enemy is about 25–55 draw calls instead of 80–150. Moving parts, such as the truck turret, are passed in `keep`.
 
@@ -176,14 +178,17 @@ The Rustborn and clan vehicles are built from shared parts in `scripts/enemy_kit
 | Clan cutter | The same buggy in clan orange: three gas bottles with brass valves, a torch arm over the cab with a glowing nozzle and sparks, the driver's welding mask |
 | Escort truck | Red armoured cab (plates over the windscreen with a slit), grille, caged lamps, a spiked bumper with a skull, stacks, a plated bed with barrels and a crate, side spikes, the turret |
 | Cargo truck | The same cab; the stolen brass pump chained down on the flatbed, with flanges, pipes and a gauge |
+| The Smelter (war rig, Slag Run) | Hinge's old red cab with a clan-orange stripe and side armour, a hot windscreen slit, grille, an iron plough with spikes and a skull, the crucible in a brass cradle with glowing slag (also in the pouring lip), painted plough blades with spikes, soot-mouthed stacks, clan banners. The side lamps still flash before a swing |
+| Old Mother (Gearjaw's locomotive) | Riveted copper boiler with brass bands, a steam dome and whistle, a flared stack, the great skull with horns and magenta eyes on the smokebox, a brass cowcatcher, railings on the running boards, a cab with lit windows and a ladder, two banners, red-rimmed drive wheels with coupling rods. Vents, brake lights, the boiler glow and the shield work as before |
+| Water tanker (Brass Covenant) | Clean engineering, no spikes: a riveted copper cab with a guild-green band, portholes, a brass grille, round lamps and the guild's gauge badge; a brass tank with copper rings, rivets and domed ends, a hatch with a valve wheel, a railed catwalk, a ladder, outlet valves, the blue sight gauge in a brass frame, brass-rimmed wheels, white steam from the stack, a green pennant |
 
 Check them with `tools/render_enemies.tscn`. It parks each enemy on sand and shoots it from the front and the back:
 
 ```bash
-xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo]
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker]
 ```
 
-Not yet redone: the war rig, Old Mother, the drones, the sentinels and the water tanker.
+Not yet redone: the drones and the sentinels (Ghost Drones and Neon Remnant). The Remnant's strongbox hauler keeps its chrome look.
 
 ## Mission skies (built 2026-12-12)
 
