@@ -30,7 +30,7 @@ Everything is built in code (`scripts/`), with no imported assets, so it's easy 
 1. Download **Godot 4.4.1** for macOS (standard, not .NET) from the [Godot download archive](https://godotengine.org/download/archive/4.4.1-stable/). Unzip it and move `Godot.app` to *Applications*.
 2. Get the project:
    ```
-   git clone https://github.com/SputnikOnTune/Sandstorm.git
+   git clone https://github.com/SputnikOnTune2/Sandstorm.git
    cd Sandstorm
    ```
    (Until PR #1 is merged, also run `git checkout ccr-d3f6205f-trknxl`.)
