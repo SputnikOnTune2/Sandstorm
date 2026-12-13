@@ -155,6 +155,36 @@ Check them with `tools/render_roads.gd`. It takes one picture per road section f
 xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 1280x720 -s tools/render_roads.gd -- /tmp/roads [mission ...]
 ```
 
+## Enemy vehicles (built 2026-12-13)
+
+The Rustborn and clan vehicles are built from shared parts in `scripts/enemy_kit.gd` (`EnemyKit`). Their collision boxes didn't change, so gameplay is the same.
+
+- **Shared parts:**
+  - spoked wheels with tread lugs, which spin with the vehicle's speed;
+  - riders with spiked shoulder pads, a helmet, brass goggles, a dust scarf and a red mohawk;
+  - spikes, skull trophies, caged headlamps, riveted plates and rag banners on poles;
+  - exhausts that puff smoke, and dust behind the rear wheels when moving.
+- **Hit flash:** materials come from `Enemy.kit_mat`, shared per enemy, so the whole vehicle flashes when hit.
+- **Damage smoke:** bigger vehicles trail dark smoke below 40% health (`add_damage_smoke`).
+- **Draw calls:** at the end of its build, each enemy calls `merge_look()`. This merges its static parts into one mesh per material, and each wheel's parts into its spinning node, so an enemy is about 25–55 draw calls instead of 80–150. Moving parts, such as the truck turret, are passed in `keep`.
+
+| Enemy | Look |
+|---|---|
+| Raider bike (Rustborn) | Red tank, copper engine and fork, a skull and spikes on the front, spiked bars, twin pipes, a rag banner, the rider leaning in |
+| Clan buggy (Rustcradle) | Orange tub, sloped bonnet with a grille, a spiked push bar with a skull, roll cage, engine and stacks out the back, fat rear tyres, a spare, a clan banner |
+| Siphon raider | Red buggy with a strapped siphon drum, the hose coiled on it, a pump with a brass gauge, a big ram spike |
+| Clan cutter | The same buggy in clan orange: three gas bottles with brass valves, a torch arm over the cab with a glowing nozzle and sparks, the driver's welding mask |
+| Escort truck | Red armoured cab (plates over the windscreen with a slit), grille, caged lamps, a spiked bumper with a skull, stacks, a plated bed with barrels and a crate, side spikes, the turret |
+| Cargo truck | The same cab; the stolen brass pump chained down on the flatbed, with flanges, pipes and a gauge |
+
+Check them with `tools/render_enemies.tscn`. It parks each enemy on sand and shoots it from the front and the back:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo]
+```
+
+Not yet redone: the war rig, Old Mother, the drones, the sentinels and the water tanker.
+
 ## Mission skies (built 2026-12-12)
 
 Every road's sky is drawn by `shaders/desert_sky.gdshader`, set up in `World.add_environment`:

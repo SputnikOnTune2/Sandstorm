@@ -86,6 +86,7 @@ func _build() -> void:
 	_hook.top_level = true
 	_hook.visible = false
 	add_child(_hook)
+	merge_look([_weapon_pivot])
 	if track != null:
 		global_transform = track.transform_at(progress, _lane, HEIGHT)
 
@@ -340,23 +341,81 @@ func _weapon(pivot_pos: Vector3, body_color: Color, barrel_len: float) -> void:
 
 
 func _wheels(xs: Array[float], zs: Array[float]) -> void:
-	var dark := _material(Art.OIL)
 	for x in xs:
 		for z in zs:
-			var wheel := Art.cylinder(self, 0.8, 0.6, Vector3(x, -0.8, z), dark, 8)
-			wheel.rotation.z = PI / 2.0
+			EnemyKit.wheel(self, self, Vector3(x, -0.8, z), 0.8, 0.6, signf(x))
+	for x in xs:
+		EnemyKit.dust(self, self, Vector3(x, -1.5, zs[zs.size() - 1] + 0.7), 1.6)
 
 
-## Rustborn escort truck: red cab, rusty bed, spiked bumper, rear turret.
+## The cab both trucks share: armour over the windscreen (a slit to see out),
+## grille, caged lamps, a spiked bumper with a skull, stacks, a banner.
+## `front` is the cab's front face (z), `half` its half-width, `top` its roof.
+func _cab_details(front: float, half: float, top: float, cab_len: float, paint: Material) -> void:
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	var copper := kit_mat("copper", Art.COPPER, 0.45, 0.7)
+	var plate := kit_mat("plate", Art.RUST.darkened(0.2), 0.85, 0.3)
+	# Windscreen armour: two plates, a dark slit between.
+	Art.box(self, Vector3(half * 2.0 - 0.2, 0.45, 0.12), Vector3(0, top - 0.35, front - 0.02), plate)
+	Art.box(self, Vector3(half * 2.0 - 0.3, 0.2, 0.1), Vector3(0, top - 0.7, front - 0.01), dark)
+	Art.box(self, Vector3(half * 2.0 - 0.2, 0.35, 0.12), Vector3(0, top - 1.0, front - 0.02), plate)
+	for x in [-half + 0.25, half - 0.25]:
+		for y in [top - 0.2, top - 0.5, top - 0.88, top - 1.12]:
+			Art.box(self, Vector3(0.06, 0.06, 0.04), Vector3(x, y, front - 0.09), kit_mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7))
+	# Grille and lamps.
+	Art.box(self, Vector3(half * 1.3, 0.7, 0.1), Vector3(0, top - 1.75, front - 0.02), dark)
+	for i in 7:
+		var x := (float(i) / 6.0 - 0.5) * half * 1.2
+		Art.box(self, Vector3(0.07, 0.65, 0.08), Vector3(x, top - 1.75, front - 0.08), copper)
+	for x in [-half + 0.35, half - 0.35]:
+		EnemyKit.headlight(self, self, Vector3(x, top - 1.6, front - 0.1), 0.17)
+		EnemyKit.bar(self, Vector3(x - 0.2, top - 1.6, front - 0.2), Vector3(x + 0.2, top - 1.6, front - 0.2), 0.04, dark)
+	# Roof: rust patch, banner, a spike row.
+	Art.box(self, Vector3(half * 1.2, 0.08, cab_len * 0.5), Vector3(-0.2, top + 0.02, front + cab_len * 0.45), rust)
+	EnemyKit.banner(self, self, Vector3(half - 0.3, top, front + cab_len - 0.3), 1.8)
+	for x in [-half + 0.3, 0.0, half - 0.3]:
+		EnemyKit.spike(self, self, Vector3(x, top, front + 0.3), Vector3(0, 1, -0.3), 0.5, 0.1)
+	# Stacks behind the cab.
+	for x in [-half + 0.3, half - 0.3]:
+		EnemyKit.exhaust(self, self, Vector3(x, top - 1.2, front + cab_len + 0.15), 2.0, 0.14, 0.08)
+	add_damage_smoke(Vector3(0, top - 0.8, front + 0.6), 1.6)
+
+
+## A spiked bumper with a skull, at the front face `front`.
+func _bumper(front: float, half: float, y: float) -> void:
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	Art.box(self, Vector3(half * 2.0 + 0.2, 0.5, 0.45), Vector3(0, y, front - 0.2), rust)
+	for i in 5:
+		var x := (float(i) / 4.0 - 0.5) * (half * 2.0 - 0.2)
+		EnemyKit.spike(self, self, Vector3(x, y, front - 0.4), Vector3(0, 0.05, -1), 0.9, 0.16)
+	EnemyKit.skull(self, self, Vector3(0, y + 0.45, front - 0.35), 0.45)
+
+
+## Rustborn escort truck: red armoured cab, plated bed with barrels, rear turret.
 func _build_escort() -> void:
-	var red := _material(Art.RUSTBORN_RED, 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	Art.box(self, Vector3(3.0, 2.2, 2.6), Vector3(0, 0.5, -2.6), red)
-	Art.box(self, Vector3(3.0, 1.4, 5.0), Vector3(0, 0.1, 1.2), rust)
-	Art.box(self, Vector3(2.6, 0.6, 0.5), Vector3(0, 0.7, -3.9), _material(Art.OIL))   # windscreen slit
-	for x: float in [-1.0, 0.0, 1.0]:
-		var spike := Art.cone(self, 0.18, 0.9, Vector3(x, -0.2, -4.3), rust)
-		spike.rotation.x = -PI / 2.0
+	var red := kit_mat("paint", Art.RUSTBORN_RED, 0.75, 0.25)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	Art.box(self, Vector3(3.0, 0.5, 8.2), Vector3(0, -0.55, 0.1), dark)                   # chassis
+	Art.box(self, Vector3(3.0, 2.2, 2.6), Vector3(0, 0.5, -2.6), red)                     # cab
+	_cab_details(-3.9, 1.5, 1.6, 2.6, red)
+	_bumper(-3.9, 1.5, -0.35)
+	# Bed: plated sides, a rail, barrels and a crate, spikes down the sides.
+	Art.box(self, Vector3(3.0, 0.4, 5.0), Vector3(0, -0.15, 1.2), rust)
+	for x: float in [-1.45, 1.45]:
+		Art.box(self, Vector3(0.12, 0.9, 5.0), Vector3(x, 0.45, 1.2), rust)
+		for z: float in [-0.6, 0.9, 2.4]:
+			Art.box(self, Vector3(0.08, 0.6, 1.1), Vector3(x * 1.03, 0.45, z), kit_mat("plate", Art.RUST.darkened(0.2), 0.85, 0.3))
+			EnemyKit.spike(self, self, Vector3(x * 1.05, 0.55, z), Vector3(signf(x), 0.2, 0), 0.45, 0.08)
+		EnemyKit.bar(self, Vector3(x, 1.0, -1.2), Vector3(x, 1.0, 3.6), 0.07, dark)
+	for z: float in [-0.6, 0.4]:
+		Art.cylinder(self, 0.35, 0.9, Vector3(-0.75, 0.5, z), kit_mat("barrel", Color("4a5a3a"), 0.7, 0.3), 8)
+		EnemyKit.ring(self, Vector3(-0.75, 0.75, z), 0.36, 0.05, Vector3.UP, rust)
+	Art.box(self, Vector3(0.9, 0.7, 0.9), Vector3(0.7, 0.4, -0.3), kit_mat("crate", Color("6a4a2e"), 0.9))
+	for x: float in [-1.55, 1.55]:
+		for z: float in [-2.6, 0.6, 2.8]:
+			Art.box(self, Vector3(0.7, 0.08, 1.9), Vector3(x, 0.08, z), rust)               # fenders
 	_wheels([-1.55, 1.55], [-2.6, 0.6, 2.8])
 	_weapon(Vector3(0, 1.1, 2.8), Art.BRASS, 1.6)
 	_add_box_collision(Vector3(3.2, 3.0, 8.6), Vector3(0, 0.4, 0))
@@ -364,17 +423,35 @@ func _build_escort() -> void:
 
 ## Cargo truck carrying the stolen brass water pump; harpoon launcher at the back.
 func _build_cargo() -> void:
-	var red := _material(Art.RUSTBORN_RED, 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	var brass := _material(Art.BRASS, 0.35, 0.85)
-	var copper := _material(Art.COPPER, 0.45, 0.7)
-	Art.box(self, Vector3(3.4, 2.6, 2.8), Vector3(0, 0.6, -3.6), red)
-	Art.box(self, Vector3(3.4, 0.6, 7.0), Vector3(0, -0.2, 1.4), rust)
-	var pump := Art.cylinder(self, 1.1, 4.5, Vector3(0, 1.2, 1.0), brass, 10)
+	var red := kit_mat("paint", Art.RUSTBORN_RED, 0.75, 0.25)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	var brass := kit_mat("brass", Art.BRASS, 0.35, 0.85)
+	var copper := kit_mat("copper", Art.COPPER, 0.45, 0.7)
+	Art.box(self, Vector3(3.2, 0.5, 9.8), Vector3(0, -0.6, 0.2), dark)                   # chassis
+	Art.box(self, Vector3(3.4, 2.6, 2.8), Vector3(0, 0.6, -3.6), red)                     # cab
+	_cab_details(-5.0, 1.7, 1.9, 2.8, red)
+	_bumper(-5.0, 1.7, -0.45)
+	Art.box(self, Vector3(3.4, 0.6, 7.0), Vector3(0, -0.2, 1.4), rust)                    # flatbed
+	# The pump: brass body, flanges, gauges, chained down.
+	var pump := Art.cylinder(self, 1.1, 4.5, Vector3(0, 1.2, 1.0), brass, 12)
 	pump.rotation.x = PI / 2.0
+	for z: float in [-1.25, 3.25]:
+		EnemyKit.ring(self, Vector3(0, 1.2, z), 1.12, 0.22, Vector3.BACK, copper)
+	var cap := Art.cylinder(self, 0.6, 0.35, Vector3(0, 1.2, 3.4), copper, 10)
+	cap.rotation.x = PI / 2.0
+	for z: float in [-0.2, 1.0, 2.2]:
+		EnemyKit.ring(self, Vector3(0, 1.2, z), 1.14, 0.1, Vector3.BACK, dark)               # chains
+		for x: float in [-1.25, 1.25]:
+			EnemyKit.bar(self, Vector3(x * 0.85, 0.6, z), Vector3(x, 0.15, z), 0.08, dark)
 	for z: float in [-0.5, 1.0, 2.5]:
-		Art.cylinder(self, 0.18, 1.4, Vector3(0.6, 2.4, z), copper, 6)   # pipes
-	Art.box(self, Vector3(3.6, 0.5, 0.5), Vector3(0, -0.4, -5.0), rust)  # bumper
+		Art.cylinder(self, 0.18, 1.4, Vector3(0.6, 2.4, z), copper, 6)                    # pipes
+		Art.cylinder(self, 0.24, 0.1, Vector3(0.6, 3.1, z), brass, 8)
+	var gauge := Art.cylinder(self, 0.25, 0.08, Vector3(-0.6, 2.25, 0.4), brass, 12)
+	gauge.rotation.x = 0.5
+	for x: float in [-1.75, 1.75]:
+		for z: float in [-3.6, -0.6, 1.6, 3.8]:
+			Art.box(self, Vector3(0.7, 0.08, 1.9), Vector3(x, 0.15, z), rust)               # fenders
 	_wheels([-1.75, 1.75], [-3.6, -0.6, 1.6, 3.8])
 	_weapon(Vector3(0, 0.9, 4.6), Art.COPPER, 1.2)
 	_add_box_collision(Vector3(3.6, 3.4, 10.4), Vector3(0, 0.5, 0))

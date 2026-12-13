@@ -38,20 +38,31 @@ var _siphon_sound: AudioStreamPlayer3D
 func _build() -> void:
 	ram_threshold = 3.0
 	ram_damage_factor = 2.0
-	var red := _material(Art.RUSTBORN_RED, 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	var dark := _material(Art.OIL)
-	Art.box(self, Vector3(1.9, 0.6, 3.4), Vector3(0, -0.1, 0), red)                # body
-	Art.box(self, Vector3(1.4, 0.6, 1.0), Vector3(0, 0.45, -0.4), dark)            # seat / roll bar
-	var drum := Art.cylinder(self, 0.55, 1.4, Vector3(0, 0.6, 1.0), rust, 8)       # siphon drum
+	var red := kit_mat("paint", Art.RUSTBORN_RED, 0.75, 0.25)
+	build_chassis(red)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var brass := kit_mat("brass", Art.BRASS, 0.35, 0.85)
+	var copper := kit_mat("copper", Art.COPPER, 0.45, 0.7)
+	var hose := kit_mat("hose", Color("1e1a18"), 0.6)
+	# The siphon drum across the back, strapped down, the hose coiled on it.
+	var drum := Art.cylinder(self, 0.55, 1.5, Vector3(0, 0.55, 1.0), rust, 10)
 	drum.rotation.z = PI / 2.0
-	Art.cylinder(self, 0.12, 1.0, Vector3(0.5, 1.2, 1.0), _material(Art.COPPER, 0.5, 0.6), 6)  # pump pipe
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.1, 1.1]:
-			var wheel := Art.cylinder(self, 0.5, 0.4, Vector3(x, -0.5, z), dark, 8)
-			wheel.rotation.z = PI / 2.0
-	var spike := Art.cone(self, 0.2, 0.8, Vector3(0, -0.1, -1.95), rust)
-	spike.rotation.x = -PI / 2.0
+	for x: float in [-0.6, 0.6]:
+		EnemyKit.ring(self, Vector3(x, 0.55, 1.0), 0.56, 0.08, Vector3.RIGHT, brass)
+	for x: float in [-0.3, -0.15, 0.0, 0.15, 0.3]:
+		EnemyKit.ring(self, Vector3(x, 0.55, 1.0), 0.6, 0.12, Vector3.RIGHT, hose)
+	# Pump on top: copper body, brass gauge, a pipe to the hose.
+	Art.box(self, Vector3(0.4, 0.35, 0.4), Vector3(0.45, 1.2, 1.0), copper)
+	var gauge := Art.cylinder(self, 0.14, 0.05, Vector3(0.45, 1.25, 0.78), brass, 10)
+	gauge.rotation.x = PI / 2.0
+	Art.box(self, Vector3(0.02, 0.12, 0.02), Vector3(0.47, 1.27, 0.75), kit_mat("needle", Art.RUSTBORN_RED, 0.5))
+	Art.cylinder(self, 0.1, 0.9, Vector3(0.75, 1.0, 1.0), copper, 6)
+	var nozzle := Art.cylinder(self, 0.18, 0.25, Vector3(-0.85, 0.55, 1.0), brass, 8)    # hose nozzle
+	nozzle.rotation.z = PI / 2.0
+	EnemyKit.banner(self, self, Vector3(-0.6, 0.35, 1.6), 1.2)
+	# A big ram spike and a skull up front.
+	EnemyKit.spike(self, self, Vector3(0, -0.15, -1.85), Vector3(0, 0.05, -1), 0.9, 0.2)
+	EnemyKit.skull(self, self, Vector3(0, 0.25, -1.62), 0.3)
 	_add_box_collision(Vector3(2.0, 1.4, 3.6), Vector3(0, 0.1, 0))
 	_hose = MeshInstance3D.new()
 	var hose_mesh := BoxMesh.new()
@@ -61,8 +72,39 @@ func _build() -> void:
 	_hose.top_level = true
 	_hose.visible = false
 	add_child(_hose)
+	merge_look()
 	if track != null:
 		global_transform = track.transform_at(progress, lane, HEIGHT)
+
+
+## The buggy shared with ClanCutter: chassis, cab tub, bonnet, push bar,
+## lamps, driver, exhaust, wheels (body paint is `paint`).
+func build_chassis(paint: Material) -> void:
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	Art.box(self, Vector3(1.7, 0.3, 3.4), Vector3(0, -0.35, 0), dark)                      # chassis
+	Art.box(self, Vector3(1.8, 0.55, 1.6), Vector3(0, -0.05, -0.55), paint)                # cab tub
+	var bonnet := Art.box(self, Vector3(1.5, 0.3, 0.8), Vector3(0, 0.0, -1.4), paint)
+	bonnet.rotation.x = 0.12
+	Art.box(self, Vector3(1.82, 0.1, 0.4), Vector3(0, 0.2, -0.3), rust)                     # rust band
+	Art.box(self, Vector3(1.6, 0.35, 1.3), Vector3(0, -0.1, 1.0), rust)                     # bed
+	for x: float in [-1.0, 1.0]:
+		Art.box(self, Vector3(0.5, 0.06, 0.95), Vector3(x, 0.08, -1.1), rust)                # fenders
+		Art.box(self, Vector3(0.5, 0.06, 0.95), Vector3(x, 0.08, 1.1), paint)
+	Art.box(self, Vector3(1.9, 0.3, 0.2), Vector3(0, -0.25, -1.82), rust)                   # push bar
+	for x: float in [-0.5, 0.5]:
+		EnemyKit.headlight(self, self, Vector3(x, 0.1, -1.78), 0.11)
+	EnemyKit.rider(self, self, Vector3(0, -0.05, -0.45), 0.15, true, 0.45)
+	var cage := kit_mat("cage", Color("3a3330"), 0.6, 0.5)
+	for x: float in [-0.75, 0.75]:
+		EnemyKit.bar(self, Vector3(x, 0.2, -0.05), Vector3(x * 0.85, 1.25, -0.2), 0.08, cage)
+	EnemyKit.bar(self, Vector3(-0.65, 1.25, -0.2), Vector3(0.65, 1.25, -0.2), 0.08, cage)
+	EnemyKit.exhaust(self, self, Vector3(0.85, 0.0, 0.2), 1.0, 0.08, 0.2)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.1, 1.1]:
+			EnemyKit.wheel(self, self, Vector3(x, -0.5, z), 0.5, 0.4, x)
+		EnemyKit.dust(self, self, Vector3(x, -0.95, 1.5))
+	add_damage_smoke(Vector3(0, 0.3, -1.3))
 
 
 func take_hit(amount: float, at: Vector3) -> void:

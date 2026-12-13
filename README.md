@@ -73,3 +73,11 @@ The road surfaces and the open ground are painted by shaders (`shaders/road.gdsh
 ```bash
 xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 1280x720 -s tools/render_roads.gd -- /tmp/roads [mission ...]
 ```
+
+## Enemy vehicles
+
+The enemy vehicles are built from the shared parts in `scripts/enemy_kit.gd` (see `docs/art-style.md`). To check them, take a front and a back picture of each:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo]
+```

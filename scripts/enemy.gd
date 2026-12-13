@@ -35,6 +35,15 @@ var _health_bar: HealthBar
 ## Gun hits land many times a second: sparks at most this often per enemy.
 const SPARK_GAP := 0.12
 var _spark_cooldown: float = 0.0
+## Look (EnemyKit): shared materials by name, spinning wheels, dust, exhaust smoke.
+var _kit_mats: Dictionary = {}
+var _spin_wheels: Array[Node3D] = []
+var _spin_radii: Array[float] = []
+var _dust: Array[CPUParticles3D] = []
+var _exhausts: Array[CPUParticles3D] = []
+var _damage_smoke: CPUParticles3D
+## Below this share of health, bigger enemies trail dark smoke.
+const SMOKE_BELOW := 0.4
 
 
 func _ready() -> void:
@@ -91,6 +100,134 @@ func _physics_process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 	_set_flash(_flash > 0.0)
+	_animate_look(delta)
+
+
+## Wheels spin with the speed along the body; dust kicks up when moving.
+func _animate_look(delta: float) -> void:
+	if _spin_wheels.is_empty() and _dust.is_empty() and _exhausts.is_empty():
+		return
+	var forward := velocity.dot(-global_transform.basis.z)
+	for i in _spin_wheels.size():
+		_spin_wheels[i].rotation.x = wrapf(_spin_wheels[i].rotation.x - forward / _spin_radii[i] * delta, -PI, PI)
+	var moving := _alive and absf(forward) > 6.0 and visible
+	for d in _dust:
+		d.emitting = moving
+	for x in _exhausts:
+		x.emitting = _alive and visible
+	if _damage_smoke != null:
+		_damage_smoke.emitting = _alive and visible and health < max_health * SMOKE_BELOW
+
+
+## Fewer draw calls: merge the static parts (meshes directly on the enemy or in
+## plain Node3D groups such as a rider or a skull) into one mesh per material,
+## and each wheel's parts into one mesh per material on its spinning node.
+## Nodes in `keep` (and top-level nodes) stay as they are, e.g. a turret pivot.
+## Call at the end of _build.
+func merge_look(keep: Array[Node] = []) -> void:
+	for w in _spin_wheels:
+		_merge_into(w, w.get_children(), [])
+	_merge_into(self, get_children(), keep)
+
+
+func _merge_into(target: Node3D, nodes: Array, keep: Array[Node]) -> void:
+	var tools := {}
+	var used: Array[Node] = []
+	var inv := Transform3D.IDENTITY
+	for n in nodes:
+		_collect(n, inv, tools, used, keep)
+	for mat in tools:
+		var st: SurfaceTool = tools[mat]
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.mesh.surface_set_material(0, mat)
+		target.add_child(mi)
+	for n in used:
+		if n.get_parent() != null:
+			n.get_parent().remove_child(n)
+		n.queue_free()
+
+
+## Adds `n` (and the meshes in it, if it's a plain group) to `tools`; returns
+## true when all of it was taken (so the caller may drop the group).
+func _collect(n: Node, parent_xf: Transform3D, tools: Dictionary, used: Array[Node], keep: Array[Node]) -> bool:
+	if n in keep or n in _spin_wheels or not (n is Node3D) or (n as Node3D).top_level or not (n as Node3D).visible:
+		return false
+	var xf := parent_xf * (n as Node3D).transform
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.get_child_count() > 0:
+			return false
+		var mat: Material = mi.material_override if mi.material_override != null else mi.mesh.surface_get_material(0)
+		if mat == null and mi.mesh is PrimitiveMesh:
+			mat = (mi.mesh as PrimitiveMesh).material
+		if mat == null or mi.mesh.get_surface_count() != 1:
+			return false
+		if not tools.has(mat):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[mat] = st
+		(tools[mat] as SurfaceTool).append_from(mi.mesh, 0, xf)
+		used.append(n)
+		return true
+	if n.get_class() != "Node3D" or n.get_script() != null:
+		return false
+	var all := true
+	for c in n.get_children():
+		if not _collect(c, xf, tools, used, keep):
+			all = false
+	if all:
+		used.append(n)
+	return all
+
+
+## A flashing material shared by every part of this enemy with the same `key`.
+func kit_mat(key: String, color: Color, roughness: float = 0.9, metallic: float = 0.0) -> StandardMaterial3D:
+	if not _kit_mats.has(key):
+		_kit_mats[key] = _material(color, roughness, metallic)
+	return _kit_mats[key]
+
+
+## A glowing material (lamps); it doesn't flash.
+func kit_mat_glow(key: String, color: Color, energy: float) -> StandardMaterial3D:
+	if not _kit_mats.has(key):
+		_kit_mats[key] = Art.neon(color, energy)
+	return _kit_mats[key]
+
+
+func add_wheel(spin: Node3D, radius: float) -> void:
+	_spin_wheels.append(spin)
+	_spin_radii.append(maxf(radius, 0.05))
+
+
+func add_dust(d: CPUParticles3D) -> void:
+	_dust.append(d)
+
+
+## Thin grey puffs from an exhaust's mouth (local position).
+func add_exhaust(at: Vector3) -> void:
+	var p := EnemyKit.particles(Color(0.32, 0.3, 0.29), 0.06, 6, 0.7)
+	p.position = at
+	p.direction = Vector3(0, 1, 0.5)
+	p.spread = 15.0
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 1.6
+	p.gravity = Vector3(0, 0.6, 0)
+	p.scale_amount_max = 1.8
+	add_child(p)
+	_exhausts.append(p)
+
+
+## Dark smoke from `at` once health drops below SMOKE_BELOW.
+func add_damage_smoke(at: Vector3, size: float = 1.0) -> void:
+	_damage_smoke = EnemyKit.particles(Color(0.14, 0.12, 0.11), 0.2 * size, 14, 1.3)
+	_damage_smoke.position = at
+	_damage_smoke.direction = Vector3(0, 1, 0.4)
+	_damage_smoke.initial_velocity_min = 1.0
+	_damage_smoke.initial_velocity_max = 2.5
+	_damage_smoke.gravity = Vector3(0, 1.0, 0)
+	_damage_smoke.scale_amount_max = 2.4
+	add_child(_damage_smoke)
 
 
 ## A health bar just above the enemy's model, as wide as the model (within limits).
@@ -169,18 +306,47 @@ func _add_box_collision(size: Vector3, offset: Vector3) -> void:
 	add_child(shape)
 
 
-## Rustborn raider bike: red paint, rust, spikes. Origin 0.9 m above ground.
+## Rustborn raider bike: red tank, rust, spikes, a skull on the fork, a rag
+## banner on the back. Origin 0.9 m above ground; faces -Z.
 func _build_bike_visual() -> void:
-	var red := _material(Art.RUSTBORN_RED, 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	var dark := _material(Art.OIL)
-	Art.box(self, Vector3(0.6, 0.5, 1.8), Vector3(0, -0.1, 0), red)        # frame
-	Art.box(self, Vector3(0.5, 0.8, 0.5), Vector3(0, 0.5, 0.2), dark)       # rider
-	Art.box(self, Vector3(0.4, 0.4, 0.4), Vector3(0, 1.1, 0.2), rust)       # helmet
-	for z: float in [-0.75, 0.75]:
-		var wheel := Art.cylinder(self, 0.4, 0.25, Vector3(0, -0.5, z), dark, 8)
-		wheel.rotation.z = PI / 2.0
-	for x: float in [-0.35, 0.35]:
-		var spike := Art.cone(self, 0.1, 0.6, Vector3(x, 0.0, -1.1), rust)  # front spikes
-		spike.rotation.x = -PI / 2.0
+	var red := kit_mat("paint", Art.RUSTBORN_RED, 0.75, 0.25)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	var copper := kit_mat("copper", Art.COPPER, 0.45, 0.7)
+	# Frame and engine.
+	var spine := Art.box(self, Vector3(0.14, 0.14, 1.5), Vector3(0, -0.05, 0.05), dark)
+	spine.rotation.x = -0.12
+	Art.box(self, Vector3(0.42, 0.42, 0.55), Vector3(0, -0.32, 0.05), dark)                      # engine block
+	for z: float in [-0.08, 0.18]:
+		var cyl := Art.cylinder(self, 0.11, 0.5, Vector3(0, -0.05, z), copper, 6)                  # cylinders
+		cyl.rotation.z = PI / 2.0
+	Art.box(self, Vector3(0.44, 0.3, 0.62), Vector3(0, 0.12, -0.3), red)                          # tank
+	Art.box(self, Vector3(0.3, 0.06, 0.4), Vector3(0, 0.28, -0.28), rust)                          # rust patch
+	Art.box(self, Vector3(0.36, 0.12, 0.6), Vector3(0, 0.02, 0.35), kit_mat("leather", Color("3a2a22"), 0.85))  # seat
+	# Front fork, bars, lamp, skull.
+	for x: float in [-0.13, 0.13]:
+		var fork := Art.box(self, Vector3(0.06, 0.95, 0.06), Vector3(x, -0.2, -0.62), copper)
+		fork.rotation.x = -0.35
+	var bars := Art.box(self, Vector3(0.95, 0.06, 0.06), Vector3(0, 0.3, -0.48), dark)
+	bars.rotation.x = 0.2
+	for x: float in [-1.0, 1.0]:
+		EnemyKit.spike(self, self, Vector3(x * 0.47, 0.3, -0.48), Vector3(x, 0.1, -0.2), 0.22, 0.04)
+	EnemyKit.headlight(self, self, Vector3(0, 0.12, -0.78), 0.11)
+	EnemyKit.skull(self, self, Vector3(0, -0.12, -0.86), 0.22)
+	Art.box(self, Vector3(0.3, 0.06, 0.5), Vector3(0, -0.06, -0.85), red)                          # front fender
+	for x: float in [-0.2, 0.2]:
+		EnemyKit.spike(self, self, Vector3(x, -0.08, -1.05), Vector3(0, 0.05, -1), 0.55, 0.07)
+	# Rear: fender, exhausts, banner.
+	Art.box(self, Vector3(0.34, 0.06, 0.6), Vector3(0, 0.0, 0.85), rust)
+	for x: float in [-0.24, 0.24]:
+		var pipe := Art.cylinder(self, 0.06, 1.0, Vector3(x, -0.32, 0.55), copper, 6)
+		pipe.rotation.x = PI / 2.0 - 0.15
+		add_exhaust(Vector3(x, -0.25, 1.05))
+	EnemyKit.banner(self, self, Vector3(0, 0.02, 1.05), 1.3)
+	# Wheels and rider.
+	for z: float in [-0.78, 0.78]:
+		EnemyKit.wheel(self, self, Vector3(0, -0.5, z), 0.4, 0.24, 1.0)
+	EnemyKit.rider(self, self, Vector3(0, 0.1, 0.32), 0.45, true, 0.6)
+	EnemyKit.dust(self, self, Vector3(0, -0.85, 0.9), 0.8)
 	_add_box_collision(Vector3(1.0, 1.6, 2.0), Vector3(0, 0.2, 0))
+	merge_look()
