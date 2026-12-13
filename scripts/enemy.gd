@@ -1,6 +1,6 @@
 class_name Enemy
 extends AnimatableBody3D
-## Base for everything the player can shoot or ram: health, hit flash,
+## Base for everything the player can shoot or ram: health, hit sparks,
 ## destruction, scrap value. Subclasses build their look in _build() and
 ## move themselves; they set `velocity` so ramming can use relative speed.
 
@@ -28,14 +28,12 @@ var health: float
 var velocity: Vector3 = Vector3.ZERO
 
 var _alive: bool = true
-var _flash: float = 0.0
-var _flashing: bool = false
 var _materials: Array[StandardMaterial3D] = []
 var _health_bar: HealthBar
 ## Gun hits land many times a second: sparks at most this often per enemy.
 const SPARK_GAP := 0.12
 var _spark_cooldown: float = 0.0
-## The vehicle look built with EnemyKit: shared flashing materials, spinning
+## The vehicle look built with EnemyKit: shared materials, spinning
 ## wheels, dust, exhaust and damage smoke, merged meshes.
 var look := VehicleLook.new(self, _material)
 
@@ -56,7 +54,6 @@ func take_hit(amount: float, _at: Vector3) -> void:
 	if not _alive:
 		return
 	health -= amount
-	_flash = 0.05
 	if _health_bar:
 		_health_bar.set_fill(health / max_health)
 	if health <= 0.0:
@@ -91,9 +88,6 @@ func _fx_parent() -> Node:
 func _physics_process(delta: float) -> void:
 	if _spark_cooldown > 0.0:
 		_spark_cooldown -= delta
-	if _flash > 0.0:
-		_flash -= delta
-	_set_flash(_flash > 0.0)
 	_animate_look(delta)
 
 
@@ -107,12 +101,12 @@ func merge_look(keep: Array[Node] = []) -> void:
 	look.merge(keep)
 
 
-## A flashing material shared by every part of this enemy with the same `key`.
+## A material shared by every part of this enemy with the same `key`.
 func kit_mat(key: String, color: Color, roughness: float = 0.9, metallic: float = 0.0) -> StandardMaterial3D:
 	return look.mat(key, color, roughness, metallic)
 
 
-## A glowing material (lamps); it doesn't flash.
+## A glowing material (lamps).
 func kit_mat_glow(key: String, color: Color, energy: float) -> StandardMaterial3D:
 	return look.glow(key, color, energy)
 
@@ -175,19 +169,11 @@ func spawn_debris(count: int, size_scale: float) -> void:
 		get_tree().create_timer(3.0).timeout.connect(piece.queue_free)
 
 
-func _set_flash(on: bool) -> void:
-	if on == _flashing:
-		return
-	_flashing = on
-	for m in _materials:
-		m.emission = Color(0.45, 0.3, 0.15) if on else Color.BLACK
-
-
-## A material that flashes when this enemy is hit.
+## A body material; it darkens when this enemy is wrecked. Hits no longer
+## flash the body (the auto-gun hits many times a second, so it strobed):
+## the gun's beam, sparks and the health bar show the hits instead.
 func _material(color: Color, roughness: float = 0.9, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := Art.mat(color, roughness, metallic)
-	m.emission_enabled = true
-	m.emission = Color.BLACK
 	_materials.append(m)
 	return m
 

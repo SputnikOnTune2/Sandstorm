@@ -4,7 +4,7 @@ extends RefCounted
 ## that spin, riders, spikes, skulls, exhausts that smoke, riveted plates and
 ## rag banners. Everything is a low-poly primitive in the palette. `e` is any
 ## vehicle with a `look` (VehicleLook): its materials come from the vehicle's
-## own factory, so every part flashes when it's hit.
+## own factory, so every part darkens with it when it's wrecked.
 ## Collision shapes stay with each enemy (the look never changes gameplay).
 
 const BONE := Color("d9cfb4")

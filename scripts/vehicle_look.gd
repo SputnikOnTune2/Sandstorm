@@ -1,8 +1,7 @@
 class_name VehicleLook
 extends RefCounted
 ## The moving parts of a vehicle's look (built with EnemyKit), for any vehicle
-## node: materials shared by name (made by the owner's own factory, so they
-## flash with it), wheels that spin with its speed, dust behind the wheels,
+## node: materials shared by name (made by the owner's own factory), wheels that spin with its speed, dust behind the wheels,
 ## exhaust puffs, smoke when badly damaged, and merge() to cut draw calls.
 ## Enemy owns one; so does the WaterTanker.
 
@@ -32,7 +31,7 @@ func mat(key: String, color: Color, roughness: float = 0.9, metallic: float = 0.
 	return _mats[key]
 
 
-## A glowing material (lamps); it doesn't flash.
+## A glowing material (lamps).
 func glow(key: String, color: Color, energy: float) -> StandardMaterial3D:
 	if not _mats.has(key):
 		_mats[key] = Art.neon(color, energy)
