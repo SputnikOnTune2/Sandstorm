@@ -120,6 +120,41 @@ Impact effects are built in code by `scripts/fx.gd` (`Fx`). They're one-shot CPU
   - The size follows max health (bikes ~0.7, rigs up to 2.6), or the enemy's `explosion_size` if set.
 - **Player wreck:** a bigger fireball, then the car keeps smoking (`Fx.burning`).
 
+## Road and ground (built 2026-12-13)
+
+Both are painted by shaders with no textures, in the same way as the buildings. Detail fades with distance, so far away only the broad patches remain and nothing shimmers. Bumps come from screen-space derivatives (`bump_normal` in `shaders/surface_noise.gdshaderinc`), so the meshes need no tangents.
+
+**The road** (`shaders/road.gdshader`) has one material per track section. `Track` gives the mesh UVs in metres: across the road from the centre line, and along it. Every surface gets worn wheel tracks (a few pairs that wander and fade in and out), broad tone patches, and sand blown in from the verges in lumpy drifts, with now and then a patch of sand out on the road. The sand takes the ground's colour from the global shader parameter `ground_tint`.
+
+Each section picks a `"surface"`. Without one, a striped highway is asphalt and everything else is packed dirt.
+
+| Surface | What it shows | Used on |
+|---|---|---|
+| `asphalt` | Sun-bleached grey, dark tyre tracks, crack networks and a centre crack, darker repair patches, potholes with gravel and a crumbled rim, glossy oil stains, a crumbling edge | Highways, Chrome Scar, the storm's corporate ruins, Gearjaw's fortress |
+| `dirt` | Ruts, washboard ripples, pebbles, dried and cracked crust off the tracks | Most country roads |
+| `salt` | White polygon ridges, grey tracks | The salt flats |
+| `glass` | Fused sheets with bright seams, tiny shards tilted at random so the sun glints off different ones as you drive | The Glass Road's plain and relay field |
+| `slag` | Black cinder plates, polished grey tracks, a few embers still glowing | The Slag Run's slag field and vents |
+| `mud` | Damp dark ground, puddles that mirror the sky, water in the ruts, dried cracked mud where it's high | The Spillway's drowned town and mudflats |
+
+`"drift"` sets how much sand blows in (default 1).
+
+**The ground** (`shaders/ground.gdshader`) is set up by `World.add_ground(parent, center, extent, style, color)`. Use `World.set_ground(parent, color, style, roughness)` to repaint it later; this also sets `ground_tint`.
+
+| Style | What it shows | Used on |
+|---|---|---|
+| `sand` | Big pale and dark patches, wind ripples where the sand is loose, gravel pans, dry scrub, rare rocks | Zone 1 (default) |
+| `rubble` | Cracked concrete slabs, debris chunks, dust | Chrome Scar |
+| `glass` | Fused sheets, seams, glittering shards | The Glass Road |
+| `slag` | Black crust plates, cold flows, rare embers | The Slag Run |
+| `silt` | Sand with dried mud plates and damp hollows | The Spillway |
+
+Check them with `tools/render_roads.gd`. It takes one picture per road section from the chase camera, or from close above with `CLOSE=1`. The Android build uses the mobile renderer, so judge colours with it (Vulkan; lavapipe works in a container):
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 1280x720 -s tools/render_roads.gd -- /tmp/roads [mission ...]
+```
+
 ## Mission skies (built 2026-12-12)
 
 Every road's sky is drawn by `shaders/desert_sky.gdshader`, set up in `World.add_environment`:

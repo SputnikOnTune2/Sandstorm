@@ -69,7 +69,7 @@ func _init() -> void:
 func _build_level() -> void:
 	favour_run = not GameState.favours.has("holdfast_dam")
 	_build_track()
-	World.add_ground(self, Vector3(30, 0, -1200), 3200.0)
+	World.add_ground(self, Vector3(30, 0, -1200), 3200.0, "silt", Color("b49a6c"))
 	_decorate()
 	_build_weir()
 	_build_dam()
@@ -244,9 +244,9 @@ func _build_track() -> void:
 		{"name": "gorge", "until": 2, "wall_height": 14.0,
 			"wall_color": Color("6e5a48"), "road_color": Color("8a7356")},
 		{"name": "drowned_town", "until": 6, "wall_height": 2.5,
-			"wall_color": Color("7a6a55"), "road_color": Color("80694f")},
+			"wall_color": Color("7a6a55"), "road_color": Color("80694f"), "surface": "mud"},
 		{"name": "mudflats", "until": 10, "wall_height": 1.2,
-			"wall_color": Color("6a5a46"), "road_color": Color("76604a")},
+			"wall_color": Color("6a5a46"), "road_color": Color("76604a"), "surface": "mud"},
 		{"name": "dam_approach", "until": 12, "wall_height": 5.0,
 			"wall_color": Color("8d8a80"), "road_color": Color("5f5b55"), "stripes": true},
 	]

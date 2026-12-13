@@ -17,10 +17,13 @@ const WIDTH_TAPER := 50.0
 ## Collision walls are at least this tall, even where the visible wall is low,
 ## so the car can't be knocked over a barrier.
 const MIN_COLLISION_HEIGHT := 8.0
+const ROAD_SHADER := preload("res://shaders/road.gdshader")
+## Road surfaces (shaders/road.gdshader), by index.
+const SURFACES := ["asphalt", "dirt", "salt", "glass", "slag", "mud"]
 
 var curve: Curve3D
 var length: float = 0.0
-## {name, start, end, wall_height, wall_color, road_color, stripes, width}
+## {name, start, end, wall_height, wall_color, road_color, stripes, width, surface, drift}
 var sections: Array[Dictionary] = []
 ## {center: Vector3, radius: float}
 var shortcut_zones: Array[Dictionary] = []
@@ -30,7 +33,8 @@ var _rng := RandomNumberGenerator.new()
 
 ## points: centre line (y = 0). section_defs: dictionaries with "name",
 ## "until" (index of the point where the section ends), "wall_height",
-## "wall_color", "road_color" and optional "stripes" and "width" (default WIDTH).
+## "wall_color", "road_color" and optional "stripes", "width" (default WIDTH),
+## "surface" (see SURFACES; default from surface_of) and "drift" (sand blown in, default 1).
 func setup(points: PackedVector3Array, section_defs: Array[Dictionary], zones: Array[Dictionary]) -> void:
 	_rng.seed = 11
 	curve = Curve3D.new()
@@ -124,6 +128,13 @@ func in_shortcut(pos: Vector3) -> bool:
 	return false
 
 
+## The section's surface: its "surface", else asphalt for a striped highway and packed dirt otherwise.
+static func surface_of(section: Dictionary) -> String:
+	if section.has("surface"):
+		return section["surface"]
+	return "asphalt" if section.get("stripes", false) else "dirt"
+
+
 func _build_road() -> void:
 	for section in sections:
 		var st := SurfaceTool.new()
@@ -139,11 +150,19 @@ func _build_road() -> void:
 			var r0 := point_at(s) + right_at(s) * h0 + Vector3.UP * 0.03
 			var l1 := point_at(sn) - right_at(sn) * h1 + Vector3.UP * 0.03
 			var r1 := point_at(sn) + right_at(sn) * h1 + Vector3.UP * 0.03
-			for v in [l0, r0, l1, r0, r1, l1]:
-				st.add_vertex(v)
+			# UV: metres right of the centre line, metres along. UV2.x: half width.
+			var verts := [[l0, Vector2(-h0, s), h0], [r0, Vector2(h0, s), h0], [l1, Vector2(-h1, sn), h1],
+				[r0, Vector2(h0, s), h0], [r1, Vector2(h1, sn), h1], [l1, Vector2(-h1, sn), h1]]
+			for v in verts:
+				st.set_uv(v[1])
+				st.set_uv2(Vector2(v[2], 0.0))
+				st.add_vertex(v[0])
 			s = sn
-		var material := Art.mat(section["road_color"], 0.95)
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var material := ShaderMaterial.new()
+		material.shader = ROAD_SHADER
+		material.set_shader_parameter("base_color", section["road_color"])
+		material.set_shader_parameter("surface", maxi(SURFACES.find(surface_of(section)), 0))
+		material.set_shader_parameter("drift", float(section.get("drift", 1.0)))
 		var road := MeshInstance3D.new()
 		road.name = "Road_%s" % section["name"]
 		road.mesh = st.commit()

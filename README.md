@@ -65,3 +65,11 @@ xvfb-run -a godot --rendering-driver opengl3 --path . --resolution 1920x1080 res
 godot --headless --path . -s tools/render_clouds.gd   # cloud layer of the mission skies
 godot --headless --path . --import
 ```
+
+## Road and ground
+
+The road surfaces and the open ground are painted by shaders (`shaders/road.gdshader`, `shaders/ground.gdshader`; see `docs/art-style.md`). To check them, take one screenshot per road section (`CLOSE=1` looks down from close above):
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 1280x720 -s tools/render_roads.gd -- /tmp/roads [mission ...]
+```

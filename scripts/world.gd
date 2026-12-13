@@ -63,7 +63,12 @@ static func add_horizon(parent: Node, env: Environment, style: String = "mesas")
 	return h
 
 
-static func add_ground(parent: Node, center: Vector3, extent: float) -> void:
+const GROUND_SHADER := preload("res://shaders/ground.gdshader")
+const GROUND_STYLES := ["sand", "rubble", "glass", "slag", "silt"]
+
+
+## The open ground (shaders/ground.gdshader). style: sand, rubble, glass, slag, silt.
+static func add_ground(parent: Node, center: Vector3, extent: float, style: String = "sand", color: Color = Art.SAND) -> void:
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
 	ground.position = Vector3(center.x, 0, center.z)
@@ -75,8 +80,29 @@ static func add_ground(parent: Node, center: Vector3, extent: float) -> void:
 	ground.add_child(shape)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(extent, extent)
-	plane.material = Art.mat(Art.SAND, 1.0)
 	var mesh := MeshInstance3D.new()
+	mesh.name = "Surface"
 	mesh.mesh = plane
 	ground.add_child(mesh)
 	parent.add_child(ground)
+	set_ground(parent, color, style)
+
+
+## Repaint the ground: its colour, style and shine. The road edges take the
+## same colour (the global shader parameter `ground_tint`), so blown-in sand
+## matches the verge.
+static func set_ground(parent: Node, color: Color, style: String = "sand", roughness: float = 1.0) -> void:
+	var ground := parent.get_node_or_null("Ground")
+	if ground == null:
+		return
+	var m := ShaderMaterial.new()
+	m.shader = GROUND_SHADER
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("style", maxi(GROUND_STYLES.find(style), 0))
+	m.set_shader_parameter("roughness", roughness)
+	for c in ground.get_children():
+		if c is MeshInstance3D:
+			((c as MeshInstance3D).mesh as PlaneMesh).material = m
+	# Globals skip the sRGB conversion that source_color uniforms get.
+	var lin := color.srgb_to_linear()
+	RenderingServer.global_shader_parameter_set("ground_tint", Vector3(lin.r, lin.g, lin.b))

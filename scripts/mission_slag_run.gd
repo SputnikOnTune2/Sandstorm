@@ -290,9 +290,9 @@ func _track_sections() -> Array[Dictionary]:
 		{"name": "start", "until": 1, "wall_height": 3.0,
 			"wall_color": Color("5a4a40"), "road_color": Color("6e5e50")},
 		{"name": "slag_field", "until": 6, "wall_height": 0.9,
-			"wall_color": Color("2e2420"), "road_color": Color("4a3e38")},
+			"wall_color": Color("2e2420"), "road_color": Color("4a3e38"), "surface": "slag"},
 		{"name": "vents", "until": 10, "wall_height": 1.2,
-			"wall_color": Color("342824"), "road_color": Color("51433b")},
+			"wall_color": Color("342824"), "road_color": Color("51433b"), "surface": "slag"},
 		{"name": "foundry", "until": 13, "wall_height": 4.0,
 			"wall_color": Color("5c4b40"), "road_color": Color("5a5048"), "stripes": true},
 		{"name": "camp_run", "until": 15, "wall_height": 3.5,
@@ -311,12 +311,7 @@ func _section(section_name: String) -> Dictionary:
 ## The foundry country: black slag ground, a smoky sky, an orange haze.
 func _smoky_sky() -> void:
 	horizon.style = "stacks"
-	var ground := get_node("Ground")
-	for c in ground.get_children():
-		if c is MeshInstance3D:
-			var black := Art.mat(Color("17100d"), 1.0)
-			black.metallic_specular = 0.1
-			((c as MeshInstance3D).mesh as PlaneMesh).material = black
+	World.set_ground(self, Color("17100d"), "slag")
 	World.set_sky_colors(environment.sky.sky_material, Color("5a4a44"), Color("a87a5a"), Color("2e2420"))
 	environment.fog_light_color = Color("4e3026")
 	environment.fog_density = 0.0055

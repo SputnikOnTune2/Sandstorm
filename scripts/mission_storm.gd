@@ -239,7 +239,7 @@ func _build_track() -> void:
 	])
 	var sections: Array[Dictionary] = [
 		{"name": "corporate_ruins", "until": 3, "wall_height": 9.0,
-			"wall_color": Color("4a4552"), "road_color": Color("2f2a33")},
+			"wall_color": Color("4a4552"), "road_color": Color("2f2a33"), "surface": "asphalt"},
 		{"name": "open_desert", "until": 7, "wall_height": 1.0,
 			"wall_color": Art.SAND.darkened(0.25), "road_color": Art.SAND.darkened(0.12)},
 		{"name": "burnt_highway", "until": 10, "wall_height": 2.5,
