@@ -61,7 +61,7 @@ Each town screen shows its market (`art/markets/<town>.jpg`) and its trader's po
 ```bash
 xvfb-run -a godot --rendering-driver opengl3 --path . --resolution 1920x1080 -s tools/render_markets.gd   # or -- <town id> ...
 xvfb-run -a godot --rendering-driver opengl3 --path . --resolution 640x480 -s tools/render_portraits.gd   # or -- <town id> ...
-xvfb-run -a godot --rendering-driver opengl3 --path . --resolution 1920x1080 res://tools/render_menu.tscn   # title picture
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 1920x1080 res://tools/render_menu.tscn   # title picture
 godot --headless --path . -s tools/render_clouds.gd   # cloud layer of the mission skies
 godot --headless --path . --import
 ```

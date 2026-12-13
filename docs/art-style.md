@@ -217,18 +217,19 @@ Dust and smoke:
 - The sky takes only 15% of the depth fog on a clear day.
 - When a mission thickens the fog past 0.009 (a sandstorm closing in, smoke, the flood), the silhouettes and then the whole sky fade into the dust. They are fully gone at 0.02.
 
-## Title picture (built 2026-12-12)
+## Title picture (built 2026-12-12, redone 2026-12-13)
 
-The main menu shows `art/menu/title.jpg` (1920×1080), rendered by `tools/render_menu.tscn` (a scene, because the car needs the autoloads).
+The main menu shows `art/menu/title.jpg` (1920×1080). It is rendered by `tools/render_menu.tscn`, a scene because the car and the enemies need the autoloads, with the game's own mobile renderer (Vulkan).
 
 The scene uses the game's own pieces:
-- the upgraded Boilerback with its lamps lit and its neon underglow;
-- the old road at dusk under the mission sky with mesas on the horizon;
-- a sandstorm wall rolling in on the left;
-- a rust town's stacks and neon down the road;
-- a leaning sign: "CINDER CROSS 12".
+- **The Boilerback:** upgraded, with its lamps lit and its neon underglow. Its turret has swung round and the auto-gun beam is on the bike behind it.
+- **The chase:** two Rustborn raiders down the road behind it, a raider bike close and a clan buggy further back. Each of the three kicks up a dust trail.
+- **Road and ground:** the old road drawn by the road shader (worn wheel paths, cracks, sand blown in), on sand drawn by the ground shader. The dunes use the same material.
+- **The sandstorm:** a front rolling in on the left, built from lumpy spheres with `shaders/dust_cloud.gdshader`. Their edges thin out, so overlapping spheres read as billows rather than rocks, and the low sun glows through the thin edges. The front sits 150–350 m out: any further, or with the haze's sun glow on (`fog_sun_scatter`), and the haze bleaches it pale.
+- **Lighting:** the mission sky at dusk with mesas on the horizon, and the dusk grade (`World.grade(env, true)`).
+- **Distance:** a rust town's stacks and neon down the road, and a leaning sign: "CINDER CROSS 12".
 
-`scripts/menu.gd` lays a gradient over it: darker down the middle column, where the buttons sit, and at the top and bottom. The title has a dark outline.
+`scripts/menu.gd` lays a gradient over it: darker down the middle column and at the top and bottom. The title has a dark outline. The save-slot panels cover most of the middle, so the picture mostly shows round them: the sky and the storm top left, the car on the right.
 
 ## Molten slag (Slag Run, built 2026-12-13)
 
