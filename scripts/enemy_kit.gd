@@ -2,8 +2,9 @@ class_name EnemyKit
 extends RefCounted
 ## Parts for the enemy vehicles (docs/art-style.md, "Enemy vehicles"): wheels
 ## that spin, riders, spikes, skulls, exhausts that smoke, riveted plates and
-## rag banners. Everything is a low-poly primitive in the palette; materials
-## come from Enemy._material, so every part flashes when the enemy is hit.
+## rag banners. Everything is a low-poly primitive in the palette. `e` is any
+## vehicle with a `look` (VehicleLook): its materials come from the vehicle's
+## own factory, so every part flashes when it's hit.
 ## Collision shapes stay with each enemy (the look never changes gameplay).
 
 const BONE := Color("d9cfb4")
@@ -11,72 +12,77 @@ const RAG := Color("6e1f1a")
 const HEADLIGHT := Color(1.0, 0.78, 0.42)
 
 
+## The vehicle's look (Enemy, WaterTanker: anything with `look`).
+static func _l(e) -> VehicleLook:
+	return e.look
+
+
 ## A wheel at `pos` (local to `e`), axle along X: tyre, rim, hub and two
 ## spokes on the outside so the spin shows. `outside` = -1 left, 1 right.
 ## Enemy spins it from its speed.
-static func wheel(e: Enemy, parent: Node3D, pos: Vector3, radius: float, width: float, outside: float,
+static func wheel(e, parent: Node3D, pos: Vector3, radius: float, width: float, outside: float,
 		rim_color: Color = Art.RUST) -> Node3D:
 	var spin := Node3D.new()
 	spin.position = pos
 	parent.add_child(spin)
-	var tyre := Art.cylinder(spin, radius, width, Vector3.ZERO, e.kit_mat("tyre", Color("231d1a"), 1.0), 10)
+	var tyre := Art.cylinder(spin, radius, width, Vector3.ZERO, _l(e).mat("tyre", Color("231d1a"), 1.0), 10)
 	tyre.rotation.z = PI / 2.0
-	var rim := Art.cylinder(spin, radius * 0.55, width + 0.04, Vector3.ZERO, e.kit_mat("rim", rim_color, 0.6, 0.5), 8)
+	var rim := Art.cylinder(spin, radius * 0.55, width + 0.04, Vector3.ZERO, _l(e).mat("rim", rim_color, 0.6, 0.5), 8)
 	rim.rotation.z = PI / 2.0
-	var hub := Art.cylinder(spin, radius * 0.18, width + 0.12, Vector3.ZERO, e.kit_mat("hub", Art.BRASS, 0.4, 0.8), 6)
+	var hub := Art.cylinder(spin, radius * 0.18, width + 0.12, Vector3.ZERO, _l(e).mat("hub", Art.BRASS, 0.4, 0.8), 6)
 	hub.rotation.z = PI / 2.0
 	for a: float in [0.0, PI / 2.0]:
 		var spoke := Art.box(spin, Vector3(0.05, radius * 1.05, radius * 0.16),
-			Vector3(outside * (width * 0.5 + 0.03), 0, 0), e.kit_mat("rim_dark", rim_color.darkened(0.35), 0.8))
+			Vector3(outside * (width * 0.5 + 0.03), 0, 0), _l(e).mat("rim_dark", rim_color.darkened(0.35), 0.8))
 		spoke.rotation.x = a
 	# Knobbly tread: a few lugs round the tyre.
 	for i in 6:
-		var lug := Art.box(spin, Vector3(width * 1.02, radius * 0.22, radius * 0.18), Vector3.ZERO, e.kit_mat("tyre", Color("231d1a"), 1.0))
+		var lug := Art.box(spin, Vector3(width * 1.02, radius * 0.22, radius * 0.18), Vector3.ZERO, _l(e).mat("tyre", Color("231d1a"), 1.0))
 		var ang := TAU * float(i) / 6.0
 		lug.position = Vector3(0, cos(ang), sin(ang)) * radius * 0.96
 		lug.rotation.x = -ang
-	e.add_wheel(spin, radius)
+	_l(e).add_wheel(spin, radius)
 	return spin
 
 
 ## A rider or driver from the hips up: leather torso, spiked shoulder pads,
 ## arms forward to the bars, a helmet with brass goggles and a red mohawk.
 ## `lean` tips the torso forward (radians). Returns the rider's root.
-static func rider(e: Enemy, parent: Node3D, pos: Vector3, lean: float = 0.3, mohawk: bool = true,
+static func rider(e, parent: Node3D, pos: Vector3, lean: float = 0.3, mohawk: bool = true,
 		reach: float = 0.55) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.x = -lean
 	parent.add_child(root)
-	var leather := e.kit_mat("leather", Color("3a2a22"), 0.85)
-	var skin := e.kit_mat("skin", Color("8a5a3c"), 0.9)
-	var metal := e.kit_mat("helmet", Color("4a4440"), 0.5, 0.6)
+	var leather := _l(e).mat("leather", Color("3a2a22"), 0.85)
+	var skin := _l(e).mat("skin", Color("8a5a3c"), 0.9)
+	var metal := _l(e).mat("helmet", Color("4a4440"), 0.5, 0.6)
 	Art.box(root, Vector3(0.5, 0.6, 0.32), Vector3(0, 0.3, 0), leather)                 # torso
-	Art.box(root, Vector3(0.52, 0.1, 0.34), Vector3(0, 0.05, 0), e.kit_mat("belt", Art.RUST, 0.8))
+	Art.box(root, Vector3(0.52, 0.1, 0.34), Vector3(0, 0.05, 0), _l(e).mat("belt", Art.RUST, 0.8))
 	for x: float in [-1.0, 1.0]:
 		Art.box(root, Vector3(0.22, 0.14, 0.36), Vector3(x * 0.3, 0.6, 0), metal)          # shoulder pad
-		var sp := Art.cone(root, 0.05, 0.22, Vector3(x * 0.36, 0.73, 0), e.kit_mat("spike", Color("b8ab95"), 0.4, 0.7))
+		var sp := Art.cone(root, 0.05, 0.22, Vector3(x * 0.36, 0.73, 0), _l(e).mat("spike", Color("b8ab95"), 0.4, 0.7))
 		sp.rotation.z = -x * 0.4
 		var arm := Art.box(root, Vector3(0.13, 0.13, reach), Vector3(x * 0.3, 0.42, -reach * 0.5), leather)
 		arm.rotation.x = 0.5
 		Art.box(root, Vector3(0.14, 0.12, 0.14), Vector3(x * 0.3, 0.2, -reach * 0.95), skin)  # glove-less hand
 	Art.box(root, Vector3(0.24, 0.12, 0.22), Vector3(0, 0.66, 0), skin)                    # neck
 	Art.box(root, Vector3(0.36, 0.36, 0.38), Vector3(0, 0.88, -0.02), metal)               # helmet
-	Art.box(root, Vector3(0.34, 0.1, 0.06), Vector3(0, 0.88, -0.22), e.kit_mat("goggle", Art.BRASS, 0.35, 0.85))
+	Art.box(root, Vector3(0.34, 0.1, 0.06), Vector3(0, 0.88, -0.22), _l(e).mat("goggle", Art.BRASS, 0.35, 0.85))
 	for x: float in [-0.08, 0.08]:
-		Art.box(root, Vector3(0.1, 0.07, 0.03), Vector3(x, 0.88, -0.26), e.kit_mat("lens", Color(0.95, 0.55, 0.2), 0.2))
-	Art.box(root, Vector3(0.3, 0.14, 0.06), Vector3(0, 0.72, -0.2), e.kit_mat("scarf", RAG, 0.95))  # dust scarf
+		Art.box(root, Vector3(0.1, 0.07, 0.03), Vector3(x, 0.88, -0.26), _l(e).mat("lens", Color(0.95, 0.55, 0.2), 0.2))
+	Art.box(root, Vector3(0.3, 0.14, 0.06), Vector3(0, 0.72, -0.2), _l(e).mat("scarf", RAG, 0.95))  # dust scarf
 	if mohawk:
 		for i in 4:
 			var fin := Art.box(root, Vector3(0.05, 0.16 - i * 0.015, 0.1), Vector3(0, 1.12 - i * 0.02, -0.12 + i * 0.1),
-				e.kit_mat("mohawk", Art.RUSTBORN_RED.lightened(0.15), 0.8))
+				_l(e).mat("mohawk", Art.RUSTBORN_RED.lightened(0.15), 0.8))
 			fin.rotation.x = 0.25
 	return root
 
 
 ## A spike pointing along `dir` (local), base at `pos`.
-static func spike(e: Enemy, parent: Node3D, pos: Vector3, dir: Vector3, length: float, radius: float) -> MeshInstance3D:
-	var s := Art.cone(parent, radius, length, Vector3.ZERO, e.kit_mat("spike", Color("b8ab95"), 0.4, 0.7))
+static func spike(e, parent: Node3D, pos: Vector3, dir: Vector3, length: float, radius: float) -> MeshInstance3D:
+	var s := Art.cone(parent, radius, length, Vector3.ZERO, _l(e).mat("spike", Color("b8ab95"), 0.4, 0.7))
 	var d := dir.normalized()
 	# Cones point up (+Y): turn +Y onto d.
 	var axis := Vector3.UP.cross(d)
@@ -88,12 +94,12 @@ static func spike(e: Enemy, parent: Node3D, pos: Vector3, dir: Vector3, length: 
 
 
 ## A Rustborn skull trophy facing -Z (forward), `size` ~ its width.
-static func skull(e: Enemy, parent: Node3D, pos: Vector3, size: float = 0.35) -> Node3D:
+static func skull(e, parent: Node3D, pos: Vector3, size: float = 0.35) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
 	parent.add_child(root)
-	var bone := e.kit_mat("bone", BONE, 0.7)
-	var dark := e.kit_mat("socket", Color("120d0b"), 1.0)
+	var bone := _l(e).mat("bone", BONE, 0.7)
+	var dark := _l(e).mat("socket", Color("120d0b"), 1.0)
 	Art.box(root, Vector3(size, size * 0.85, size * 0.9), Vector3(0, size * 0.1, 0), bone)
 	Art.box(root, Vector3(size * 0.7, size * 0.3, size * 0.7), Vector3(0, -size * 0.38, -size * 0.08), bone)  # jaw
 	for x: float in [-1.0, 1.0]:
@@ -105,26 +111,26 @@ static func skull(e: Enemy, parent: Node3D, pos: Vector3, size: float = 0.35) ->
 
 
 ## An exhaust pipe rising from `pos`, `height` tall, with a smoke trail.
-static func exhaust(e: Enemy, parent: Node3D, pos: Vector3, height: float, radius: float = 0.08, tilt: float = 0.25) -> void:
-	var pipe := Art.cylinder(parent, radius, height, pos + Vector3(0, height * 0.5, 0), e.kit_mat("pipe", Art.COPPER.darkened(0.25), 0.5, 0.7), 6)
+static func exhaust(e, parent: Node3D, pos: Vector3, height: float, radius: float = 0.08, tilt: float = 0.25) -> void:
+	var pipe := Art.cylinder(parent, radius, height, pos + Vector3(0, height * 0.5, 0), _l(e).mat("pipe", Art.COPPER.darkened(0.25), 0.5, 0.7), 6)
 	pipe.rotation.x = tilt
 	var top := pos + Vector3(0, height * cos(tilt), height * sin(tilt))
-	Art.cylinder(parent, radius * 1.35, 0.1, top, e.kit_mat("soot", Color("1a1513"), 1.0), 6)
-	e.add_exhaust(top + Vector3(0, 0.05, 0))
+	Art.cylinder(parent, radius * 1.35, 0.1, top, _l(e).mat("soot", Color("1a1513"), 1.0), 6)
+	_l(e).add_exhaust(top + Vector3(0, 0.05, 0))
 
 
 ## A headlamp facing forward (-Z): brass shell, warm glowing glass.
-static func headlight(e: Enemy, parent: Node3D, pos: Vector3, radius: float = 0.14) -> void:
-	var shell := Art.cylinder(parent, radius * 1.2, 0.16, pos, e.kit_mat("lamp_shell", Art.BRASS.darkened(0.2), 0.4, 0.8), 8)
+static func headlight(e, parent: Node3D, pos: Vector3, radius: float = 0.14) -> void:
+	var shell := Art.cylinder(parent, radius * 1.2, 0.16, pos, _l(e).mat("lamp_shell", Art.BRASS.darkened(0.2), 0.4, 0.8), 8)
 	shell.rotation.x = PI / 2.0
-	var glass := Art.cylinder(parent, radius, 0.04, pos + Vector3(0, 0, -0.08), e.kit_mat_glow("lamp", HEADLIGHT, 2.2), 8)
+	var glass := Art.cylinder(parent, radius, 0.04, pos + Vector3(0, 0, -0.08), _l(e).glow("lamp", HEADLIGHT, 2.2), 8)
 	glass.rotation.x = PI / 2.0
 
 
 ## A riveted patch plate on a surface; `size` is the plate, rivets go along its long edges.
-static func plate(e: Enemy, parent: Node3D, pos: Vector3, size: Vector3, color: Color = Art.RUST.darkened(0.15)) -> void:
-	Art.box(parent, size, pos, e.kit_mat("plate_%s" % color.to_html(false), color, 0.85, 0.2))
-	var rivet := e.kit_mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7)
+static func plate(e, parent: Node3D, pos: Vector3, size: Vector3, color: Color = Art.RUST.darkened(0.15)) -> void:
+	Art.box(parent, size, pos, _l(e).mat("plate_%s" % color.to_html(false), color, 0.85, 0.2))
+	var rivet := _l(e).mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7)
 	var long_x := size.x >= size.z
 	var span := size.x if long_x else size.z
 	var count := clampi(int(span / 0.3), 2, 8)
@@ -137,17 +143,18 @@ static func plate(e: Enemy, parent: Node3D, pos: Vector3, size: Vector3, color: 
 
 
 ## A rag banner on a pole, rising from `pos`; the rag hangs off the back.
-static func banner(e: Enemy, parent: Node3D, pos: Vector3, height: float, color: Color = RAG) -> void:
-	Art.cylinder(parent, 0.03, height, pos + Vector3(0, height * 0.5, 0), e.kit_mat("pole", Color("2b2420"), 0.8), 5)
-	var rag := Art.box(parent, Vector3(0.03, height * 0.32, 0.6), pos + Vector3(0, height * 0.8, 0.32), e.kit_mat("rag_%s" % color.to_html(false), color, 0.95))
+static func banner(e, parent: Node3D, pos: Vector3, height: float, color: Color = RAG) -> void:
+	Art.cylinder(parent, 0.03, height, pos + Vector3(0, height * 0.5, 0), _l(e).mat("pole", Color("2b2420"), 0.8), 5)
+	var flag := clampf(height * 0.45, 0.6, 1.4)
+	var rag := Art.box(parent, Vector3(0.03, height * 0.32, flag), pos + Vector3(0, height * 0.8, flag * 0.53), _l(e).mat("rag_%s" % color.to_html(false), color, 0.95))
 	rag.rotation.x = 0.12
 	# A torn tail.
-	Art.box(parent, Vector3(0.03, height * 0.12, 0.3), pos + Vector3(0, height * 0.62, 0.5), e.kit_mat("rag_%s" % color.to_html(false), color, 0.95))
-	Art.cone(parent, 0.05, 0.18, pos + Vector3(0, height + 0.09, 0), e.kit_mat("spike", Color("b8ab95"), 0.4, 0.7))
+	Art.box(parent, Vector3(0.03, height * 0.12, flag * 0.5), pos + Vector3(0, height * 0.62, flag * 0.83), _l(e).mat("rag_%s" % color.to_html(false), color, 0.95))
+	Art.cone(parent, 0.05, 0.18, pos + Vector3(0, height + 0.09, 0), _l(e).mat("spike", Color("b8ab95"), 0.4, 0.7))
 
 
 ## A dust trail behind a wheel (world space); Enemy turns it on at speed.
-static func dust(e: Enemy, parent: Node3D, pos: Vector3, scale: float = 1.0) -> void:
+static func dust(e, parent: Node3D, pos: Vector3, scale: float = 1.0) -> void:
 	var d := particles(Art.SAND.lightened(0.1), 0.16 * scale, 14, 0.6)
 	d.position = pos
 	d.direction = Vector3(0, 0.6, 1)
@@ -157,7 +164,7 @@ static func dust(e: Enemy, parent: Node3D, pos: Vector3, scale: float = 1.0) -> 
 	d.gravity = Vector3(0, 0.6, 0)
 	d.scale_amount_max = 1.6
 	parent.add_child(d)
-	e.add_dust(d)
+	_l(e).add_dust(d)
 
 
 static func particles(color: Color, size: float, amount: int, lifetime: float, material: Material = null) -> CPUParticles3D:

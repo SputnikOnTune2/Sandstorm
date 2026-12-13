@@ -45,56 +45,100 @@ var _vent_mat: StandardMaterial3D
 var _boiler_mat: StandardMaterial3D
 var _shield_mat: StandardMaterial3D
 var _smoke: CPUParticles3D
-var _wheels: Array[Node3D] = []
 
 
 func _build() -> void:
 	ram_threshold = 6.0
-	var red := _material(Art.RUSTBORN_RED, 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	var dark := _material(Art.OIL)
-	var brass := _material(Art.BRASS, 0.35, 0.85)
-	# Chassis and cab (the cab is at the back, the boiler in front, like an old steam engine).
+	var red := kit_mat("paint", Art.RUSTBORN_RED, 0.8, 0.2)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	var brass := kit_mat("brass", Art.BRASS, 0.35, 0.85)
+	var iron := kit_mat("iron", Color("3a2f2a"), 0.7, 0.5)
+	var rivet := kit_mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7)
+	# Chassis with running boards and rails along both sides.
 	Art.box(self, Vector3(4.0, 0.8, 13.0), Vector3(0, -0.6, 0), dark)
-	Art.box(self, Vector3(4.0, 3.4, 3.6), Vector3(0, 1.3, 4.2), red)                   # cab
-	Art.box(self, Vector3(4.3, 0.4, 4.0), Vector3(0, 3.2, 4.2), rust)                  # cab roof
+	for x: float in [-1.0, 1.0]:
+		Art.box(self, Vector3(0.6, 0.1, 9.0), Vector3(x * 2.0, 0.0, -2.4), iron)           # running board
+		for z: float in [-6.4, -4.0, -1.6, 0.8, 1.9]:
+			EnemyKit.bar(self, Vector3(x * 2.25, 0.0, z), Vector3(x * 2.25, 1.0, z), 0.07, brass)
+		EnemyKit.bar(self, Vector3(x * 2.25, 1.0, -6.4), Vector3(x * 2.25, 1.0, 1.9), 0.07, brass)
+	# Cab at the back (like an old steam engine): lit windows, roof, ladder.
+	Art.box(self, Vector3(4.0, 3.4, 3.6), Vector3(0, 1.3, 4.2), red)
+	Art.box(self, Vector3(4.3, 0.4, 4.0), Vector3(0, 3.2, 4.2), rust)                     # cab roof
+	var window := kit_mat_glow("window", Color(1.0, 0.65, 0.3), 1.2)
+	for x: float in [-1.0, 1.0]:
+		Art.box(self, Vector3(0.06, 0.8, 1.2), Vector3(x * 2.01, 2.0, 3.8), window)
+		Art.box(self, Vector3(0.08, 0.12, 1.4), Vector3(x * 2.03, 2.45, 3.8), dark)
+		Art.box(self, Vector3(0.08, 0.12, 1.4), Vector3(x * 2.03, 1.55, 3.8), dark)
+	for x: float in [-0.9, 0.9]:
+		Art.box(self, Vector3(1.0, 0.7, 0.06), Vector3(x, 2.1, 2.38), window)              # front windows
+	for y: float in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]:
+		Art.box(self, Vector3(0.9, 0.06, 0.06), Vector3(0, y, 6.1), iron)                    # ladder rungs
+	for x: float in [-0.45, 0.45]:
+		EnemyKit.bar(self, Vector3(x, -0.2, 6.1), Vector3(x, 2.9, 6.1), 0.08, iron)
+	EnemyKit.banner(self, self, Vector3(1.6, 3.4, 5.6), 2.4)
+	EnemyKit.banner(self, self, Vector3(-1.6, 3.4, 5.6), 2.4)
+	# The boiler: copper, brass bands, rivet rows, a steam dome and a whistle.
 	_boiler_mat = _material(Art.COPPER.darkened(0.1), 0.45, 0.7)
-	var boiler := Art.cylinder(self, 1.7, 8.0, Vector3(0, 1.2, -2.2), _boiler_mat, 12)
+	var boiler := Art.cylinder(self, 1.7, 8.0, Vector3(0, 1.2, -2.2), _boiler_mat, 14)
 	boiler.rotation.x = PI / 2.0
-	for z: float in [-5.0, -2.2, 0.6]:
-		var band := Art.cylinder(self, 1.78, 0.3, Vector3(0, 1.2, z), brass, 12)
-		band.rotation.x = PI / 2.0
-	Art.cylinder(self, 0.7, 3.2, Vector3(0, 4.0, -4.6), dark, 8)                       # smokestack
-	Art.cone(self, 1.1, 0.9, Vector3(0, 5.8, -4.6), rust)
-	# Cowcatcher spikes and the skull on the front.
+	for z: float in [-5.6, -4.0, -2.2, -0.4, 1.2]:
+		EnemyKit.ring(self, Vector3(0, 1.2, z), 1.72, 0.22, Vector3.BACK, brass)
+	for i in 12:
+		var a := -PI * 0.5 + PI * float(i) / 11.0
+		for z: float in [-4.8, -3.1, -1.3, 0.4]:
+			Art.box(self, Vector3(0.07, 0.07, 0.07), Vector3(sin(a) * 1.72, 1.2 + cos(a) * 1.72, z), rivet)
+	Art.cylinder(self, 0.7, 0.8, Vector3(0, 3.1, -1.2), brass, 12)                         # steam dome
+	Art.lumpy_sphere(self, 0.7, 0.7, Vector3(0, 3.5, -1.2), brass)
+	Art.cylinder(self, 0.12, 0.6, Vector3(0.5, 3.1, 0.6), brass, 6)                        # whistle
+	Art.cylinder(self, 0.4, 0.4, Vector3(0, 3.0, 0.8), iron, 8)                            # sand box
+	# Smokebox at the front: a dark disc with the great skull on it.
+	var smokebox := Art.cylinder(self, 1.75, 1.2, Vector3(0, 1.2, -6.3), iron, 14)
+	smokebox.rotation.x = PI / 2.0
+	EnemyKit.ring(self, Vector3(0, 1.2, -6.9), 1.6, 0.18, Vector3.BACK, brass)
+	Art.cylinder(self, 0.7, 3.2, Vector3(0, 4.0, -4.6), dark, 10)                          # smokestack
+	var flare := Art.cylinder(self, 1.1, 0.9, Vector3(0, 5.8, -4.6), rust, 10)
+	(flare.mesh as CylinderMesh).bottom_radius = 0.7
+	EnemyKit.ring(self, Vector3(0, 4.3, -4.6), 0.72, 0.12, Vector3.UP, brass)
+	var skull := EnemyKit.skull(self, self, Vector3(0, 1.2, -7.2), 1.7)
+	var eye := Art.neon(Art.NEON_MAGENTA, 3.0)
+	for x: float in [-0.34, 0.34]:
+		Art.box(skull, Vector3(0.3, 0.26, 0.06), Vector3(x, 0.26, -0.82), eye)
+	for x: float in [-1.0, 1.0]:
+		var horn := EnemyKit.spike(self, skull, Vector3(x * 0.75, 0.75, 0.0), Vector3(x, 0.8, -0.2), 1.1, 0.2)
+		horn.material_override = kit_mat("bone", EnemyKit.BONE, 0.7)
+	EnemyKit.headlight(self, self, Vector3(0, 3.0, -6.4), 0.35)
+	# Cowcatcher: a brass wedge of bars, spikes on its edge.
+	for i in 7:
+		var x := (float(i) / 6.0 - 0.5) * 3.6
+		EnemyKit.bar(self, Vector3(x, 0.0, -6.8), Vector3(x * 0.6, -0.9, -7.9), 0.14, brass)
+	EnemyKit.bar(self, Vector3(-1.1, -0.9, -7.9), Vector3(1.1, -0.9, -7.9), 0.16, brass)
 	for x: float in [-1.6, -0.8, 0.0, 0.8, 1.6]:
-		var spike := Art.cone(self, 0.25, 1.6, Vector3(x, -0.4, -7.2), brass)
-		spike.rotation.x = -PI / 2.0
-	var bone := Art.mat(Color("e6dcc0"), 0.8)
-	var skull := Art.lumpy_sphere(self, 0.8, 1.3, Vector3(0, 1.4, -6.4), bone)
-	for x: float in [-0.3, 0.3]:
-		Art.box(skull, Vector3(0.25, 0.25, 0.1), Vector3(x, 0.1, -0.7), Art.neon(Art.NEON_MAGENTA, 3.0))
+		EnemyKit.spike(self, self, Vector3(x * 0.7, -0.6, -7.9), Vector3(0, 0.05, -1), 1.4, 0.24)
 	# Steam vents along both sides (glow before they blow).
 	_vent_mat = Art.neon(Color(0.9, 0.95, 1.0), 0.0)
 	for x: float in [-1.9, 1.9]:
 		for z: float in [-4.0, -1.5, 1.0]:
 			Art.box(self, Vector3(0.3, 0.5, 0.8), Vector3(x, 1.2, z), _vent_mat)
+			Art.box(self, Vector3(0.34, 0.08, 0.9), Vector3(x * 1.02, 1.5, z), brass)
 	# Brake lights on the back of the cab.
 	_brake_mat = Art.neon(Color(1.0, 0.05, 0.05), 0.4)
 	for x: float in [-1.4, 1.4]:
 		Art.box(self, Vector3(0.7, 0.5, 0.15), Vector3(x, 0.6, 6.05), _brake_mat)
-	# Wheels.
+	# Drive wheels with coupling rods.
 	for z: float in [-5.0, -2.0, 1.0, 4.5]:
 		for x: float in [-2.0, 2.0]:
-			var w := Art.cylinder(self, 1.0, 0.6, Vector3(x, -1.0, z), dark, 10)
-			w.rotation.z = PI / 2.0
-			_wheels.append(w)
+			EnemyKit.wheel(self, self, Vector3(x, -1.0, z), 1.0, 0.6, signf(x), Art.RUSTBORN_RED.darkened(0.2))
+	for x: float in [-1.0, 1.0]:
+		EnemyKit.bar(self, Vector3(x * 2.4, -1.0, -5.0), Vector3(x * 2.4, -1.0, 1.0), 0.16, brass)
+		EnemyKit.dust(self, self, Vector3(x * 2.0, -1.9, 5.5), 2.0)
+	add_damage_smoke(Vector3(0, 3.0, -2.0), 2.0)
 	# Shield shimmer while the cars are still coupled.
 	_shield_mat = StandardMaterial3D.new()
 	_shield_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_shield_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_shield_mat.albedo_color = Color(1.0, 0.75, 0.3, 0.0)
-	var shield := Art.box(self, Vector3(4.6, 4.6, 13.6), Vector3(0, 1.2, 0), _shield_mat)
+	var shield := Art.box(self, Vector3(4.8, 4.8, 16.4), Vector3(0, 1.2, -0.9), _shield_mat)
 	shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add_box_collision(Vector3(4.2, 4.2, 13.4), Vector3(0, 1.0, -0.3))
 	# Smoke from the stack.
@@ -117,6 +161,7 @@ func _build() -> void:
 	_smoke.mesh = puff
 	_smoke.position = Vector3(0, 6.2, -4.6)
 	add_child(_smoke)
+	merge_look([shield])
 	Sfx.loop("engine_low", self, 0.0, 0.55)
 	_current_speed = speed
 	if track != null:
@@ -167,8 +212,6 @@ func _physics_process(delta: float) -> void:
 	progress += _current_speed * delta
 	global_transform = track.transform_at(progress, _lane, HEIGHT)
 	velocity = (global_position - old) / delta if delta > 0.0 else Vector3.ZERO
-	for w in _wheels:
-		w.rotate_x(-_current_speed * delta)
 
 	weak_time = maxf(weak_time - delta, 0.0)
 	_boiler_mat.emission = Color(1.0, 0.45, 0.1) * (0.8 + 0.4 * sin(Time.get_ticks_msec() * 0.02)) if weak_time > 0.0 else Color.BLACK

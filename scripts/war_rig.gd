@@ -70,51 +70,88 @@ var _hit_this_swing: bool = false
 var _lamp_mat: StandardMaterial3D
 var _crucible_mat: StandardMaterial3D
 var _smoke: CPUParticles3D
-var _wheels: Array[Node3D] = []
 
 
 func _build() -> void:
 	ram_threshold = 10.0
 	ram_damage_factor = 0.5     # heavy: rams barely dent it
-	var iron := _material(Color("3a2f2a"), 0.7, 0.5)
-	var red := _material(Art.RUSTBORN_RED.darkened(0.15), 0.8, 0.2)
-	var rust := _material(Art.RUST)
-	var dark := _material(Art.OIL)
-	# Chassis, cab at the front, flatbed with the crucible behind it.
-	Art.box(self, Vector3(3.8, 0.8, 10.0), Vector3(0, -0.4, 0), dark)
-	Art.box(self, Vector3(3.6, 2.6, 3.0), Vector3(0, 1.0, -3.4), red)            # cab
-	Art.box(self, Vector3(3.8, 0.3, 3.2), Vector3(0, 2.4, -3.4), rust)           # cab roof
-	Art.box(self, Vector3(3.0, 0.6, 0.15), Vector3(0, 1.4, -4.95), Art.neon(Color(1.0, 0.7, 0.3), 1.5))   # slit windscreen
-	# The crucible: an iron pot with molten slag in it.
-	Art.cylinder(self, 1.6, 2.2, Vector3(0, 1.1, 1.8), iron, 12)
+	var iron := kit_mat("iron", Color("3a2f2a"), 0.7, 0.5)
+	var red := kit_mat("paint", Art.RUSTBORN_RED.darkened(0.15), 0.8, 0.2)
+	var orange := kit_mat("clan", Color("c9782a"), 0.75, 0.25)
+	var rust := kit_mat("rust", Art.RUST, 0.95)
+	var dark := kit_mat("oil", Art.OIL, 0.8, 0.3)
+	var brass := kit_mat("brass", Art.BRASS, 0.35, 0.85)
+	var copper := kit_mat("copper", Art.COPPER, 0.45, 0.7)
+	# Chassis and cab: a clan-orange stripe over Hinge's old red, armour plates.
+	Art.box(self, Vector3(3.6, 0.8, 10.0), Vector3(0, -0.4, 0), dark)
+	Art.box(self, Vector3(3.6, 2.6, 3.0), Vector3(0, 1.0, -3.4), red)                     # cab
+	Art.box(self, Vector3(3.62, 0.35, 3.02), Vector3(0, 0.3, -3.4), orange)               # clan stripe
+	Art.box(self, Vector3(3.8, 0.3, 3.2), Vector3(0, 2.4, -3.4), rust)                    # cab roof
+	for x: float in [-1.0, 1.0]:
+		Art.box(self, Vector3(0.1, 1.4, 2.4), Vector3(x * 1.83, 1.2, -3.4), kit_mat("plate", Art.RUST.darkened(0.25), 0.85, 0.3))
+		for z: float in [-4.4, -3.4, -2.4]:
+			Art.box(self, Vector3(0.06, 0.08, 0.08), Vector3(x * 1.89, 1.8, z), kit_mat("rivet", Art.BRASS.darkened(0.3), 0.5, 0.7))
+	# Windscreen: an armour plate with the hot slit, cab lamps, grille.
+	Art.box(self, Vector3(3.4, 1.0, 0.2), Vector3(0, 1.75, -4.95), iron)
+	Art.box(self, Vector3(3.0, 0.3, 0.15), Vector3(0, 1.4, -5.02), Art.neon(Color(1.0, 0.7, 0.3), 1.5))
+	Art.box(self, Vector3(2.4, 0.9, 0.15), Vector3(0, 0.45, -4.97), dark)
+	for i in 9:
+		Art.box(self, Vector3(0.08, 0.85, 0.1), Vector3((float(i) / 8.0 - 0.5) * 2.2, 0.45, -5.05), copper)
+	for x: float in [-1.4, 1.4]:
+		EnemyKit.headlight(self, self, Vector3(x, 0.95, -5.02), 0.2)
+	# Ram: a heavy iron plough with spikes and a skull.
+	var ram := Art.box(self, Vector3(4.0, 1.1, 0.6), Vector3(0, -0.15, -5.4), iron)
+	ram.rotation.x = -0.2
+	for i in 6:
+		var x := (float(i) / 5.0 - 0.5) * 3.6
+		EnemyKit.spike(self, self, Vector3(x, -0.15, -5.65), Vector3(0, 0.1, -1), 1.0, 0.18)
+	EnemyKit.skull(self, self, Vector3(0, 0.6, -5.6), 0.6)
+	# The crucible: an iron pot in a brass cradle, slag glowing at the top,
+	# a hood on chains, the pouring lip at the back.
+	Art.cylinder(self, 1.6, 2.2, Vector3(0, 1.1, 1.8), iron, 14)
+	for y: float in [0.3, 1.1, 1.9]:
+		EnemyKit.ring(self, Vector3(0, y, 1.8), 1.63, 0.14, Vector3.UP, brass)
 	_crucible_mat = Art.neon(Color(1.0, 0.42, 0.1), 2.5)
 	_crucible_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	Art.cylinder(self, 1.35, 0.2, Vector3(0, 2.25, 1.8), _crucible_mat, 12)
-	Art.box(self, Vector3(0.5, 0.4, 1.6), Vector3(0, 1.8, 3.4), iron)             # pouring lip at the back
-	# Plough blades on both sides (what it swings into you) and a ram up front.
+	Art.cylinder(self, 1.35, 0.2, Vector3(0, 2.25, 1.8), _crucible_mat, 14)
+	Art.box(self, Vector3(0.5, 0.4, 1.6), Vector3(0, 1.8, 3.4), iron)                    # pouring lip
+	Art.box(self, Vector3(0.36, 0.08, 1.4), Vector3(0, 2.02, 3.4), _crucible_mat)        # slag in the lip
+	for x: float in [-1.0, 1.0]:
+		EnemyKit.bar(self, Vector3(x * 1.75, -0.1, 0.4), Vector3(x * 1.75, 2.6, 1.8), 0.22, brass)   # cradle
+		EnemyKit.bar(self, Vector3(x * 1.75, -0.1, 3.2), Vector3(x * 1.75, 2.6, 1.8), 0.22, brass)
+		var pin := Art.cylinder(self, 0.3, 0.3, Vector3(x * 1.75, 2.6, 1.8), copper, 8)
+		pin.rotation.z = PI / 2.0
+	EnemyKit.bar(self, Vector3(-1.75, 2.6, 1.8), Vector3(1.75, 2.6, 1.8), 0.2, brass)
+	# Plough blades on both sides (what it swings into you).
 	for side: float in [-1.0, 1.0]:
 		var blade := Art.box(self, Vector3(0.3, 1.2, 6.0), Vector3(side * 2.05, 0.1, -0.6), iron)
 		blade.rotation.z = side * 0.15
-		for z: float in [-2.6, -0.6, 1.4]:
-			var spike := Art.cone(self, 0.18, 0.8, Vector3(side * 2.35, 0.2, z), rust)
-			spike.rotation.z = -side * PI / 2.0
-	Art.box(self, Vector3(3.8, 1.0, 0.5), Vector3(0, -0.1, -5.1), iron)
-	# Exhaust stacks behind the cab.
+		Art.box(self, Vector3(0.32, 0.2, 6.0), Vector3(side * 2.1, 0.62, -0.6), orange)    # painted edge
+		for z: float in [-3.0, -1.8, -0.6, 0.6, 1.8]:
+			EnemyKit.spike(self, self, Vector3(side * 2.2, 0.15, z), Vector3(side, 0.1, 0), 0.8, 0.16)
+		for z: float in [3.6, 4.6]:
+			Art.box(self, Vector3(0.6, 0.1, 1.0), Vector3(side * 1.8, 0.35, z), rust)        # rear fenders
+	# Exhaust stacks behind the cab, soot-black mouths.
 	for x: float in [-1.3, 1.3]:
 		Art.cylinder(self, 0.25, 2.4, Vector3(x, 2.6, -1.7), dark, 8)
+		Art.cylinder(self, 0.33, 0.25, Vector3(x, 3.85, -1.7), kit_mat("soot", Color("1a1513"), 1.0), 8)
+		EnemyKit.ring(self, Vector3(x, 3.0, -1.7), 0.27, 0.06, Vector3.UP, copper)
 	# Side lamps: flash before it swings.
 	_lamp_mat = Art.neon(Color(1.0, 0.6, 0.1), 0.3)
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-3.4, 0.0, 3.0]:
 			Art.box(self, Vector3(0.12, 0.35, 0.5), Vector3(side * 1.95, 1.0, z), _lamp_mat)
-	# Clan banner on a pole.
-	Art.cylinder(self, 0.06, 3.0, Vector3(1.5, 3.9, -2.5), dark, 6)
-	Art.box(self, Vector3(0.05, 1.0, 1.4), Vector3(1.5, 4.8, -1.8), _material(Color("d8862a"), 0.9))
+			Art.box(self, Vector3(0.14, 0.45, 0.06), Vector3(side * 1.96, 1.0, z - 0.28), dark)
+	# Clan banners: a big one on the cab, rags on the stacks.
+	EnemyKit.banner(self, self, Vector3(1.5, 2.55, -2.5), 3.0, Color("d8862a"))
+	EnemyKit.banner(self, self, Vector3(-1.5, 2.55, -4.2), 1.8, Color("c9782a").darkened(0.45))
+	# Wheels.
 	for z: float in [-3.6, -0.5, 2.0, 4.0]:
 		for x: float in [-1.8, 1.8]:
-			var w := Art.cylinder(self, 0.85, 0.7, Vector3(x, -0.7, z), dark, 10)
-			w.rotation.z = PI / 2.0
-			_wheels.append(w)
+			EnemyKit.wheel(self, self, Vector3(x, -0.7, z), 0.85, 0.7, signf(x))
+	for x: float in [-1.8, 1.8]:
+		EnemyKit.dust(self, self, Vector3(x, -1.5, 4.8), 1.8)
+	add_damage_smoke(Vector3(0, 2.6, -3.4), 1.8)
 	_add_box_collision(Vector3(HALF_WIDTH * 2.0 + 0.4, 3.4, HALF_LENGTH * 2.0), Vector3(0, 0.6, 0))
 	_smoke = CPUParticles3D.new()
 	_smoke.amount = 16
@@ -135,6 +172,7 @@ func _build() -> void:
 	_smoke.mesh = puff
 	_smoke.position = Vector3(0, 4.0, -1.7)
 	add_child(_smoke)
+	merge_look()
 	Sfx.loop("engine_low", self, 0.0, 0.7)
 	if track != null:
 		global_transform = track.transform_at(progress, lane, HEIGHT)
@@ -166,8 +204,6 @@ func _physics_process(delta: float) -> void:
 	progress += current_speed * delta
 	global_transform = track.transform_at(progress, lane, HEIGHT)
 	velocity = (global_position - old) / delta if delta > 0.0 else Vector3.ZERO
-	for w in _wheels:
-		w.rotate_x(-current_speed * delta / 0.85)
 	_crucible_mat.emission_energy_multiplier = 2.2 + 0.6 * sin(Time.get_ticks_msec() * 0.006) if _alive else 0.15
 
 
