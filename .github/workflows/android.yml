@@ -1,8 +1,11 @@
 # Builds an Android APK with Godot.
 # - Pull requests: the APK is attached to the workflow run (Actions tab → run → Artifacts).
-# - Push to main / manual run: also published as a GitHub *prerelease* with the APK attached.
-#   Only the newest prerelease is kept: once the new one is up, older prereleases and their
-#   tags are deleted (to save storage). Run artifacts expire after RETENTION_DAYS days.
+# - Push to main / manual run: also published to the rolling *snapshot* prerelease (tag
+#   `snapshot`). Each build overwrites it: the tag moves to the new commit and the APK is
+#   replaced, so the download link stays the same:
+#   https://github.com/<owner>/<repo>/releases/download/snapshot/sandstorm-snapshot.apk
+#   Other prereleases (e.g. old v0.1.x ones) are deleted. Run artifacts expire after
+#   RETENTION_DAYS days.
 #
 # Signing: set the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and
 # ANDROID_KEY_ALIAS to sign with your own key (see docs/android-build.md). Without them the APK
@@ -133,26 +136,37 @@ jobs:
           path: build/*.apk
           retention-days: ${{ env.RETENTION_DAYS }}
 
-      - name: Publish prerelease
+      # Overwrite the rolling "snapshot" prerelease in place: move its tag to this commit,
+      # replace the APK and update the title and notes. Created on the first run.
+      - name: Publish snapshot prerelease
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${VERSION_NAME}" build/*.apk \
-            --prerelease \
-            --target "${{ github.sha }}" \
-            --title "Sandstorm ${VERSION_NAME} (prerelease)" \
-            --notes "Automatic Android build of ${{ github.sha }}. Install the APK on an Android phone (allow installs from unknown sources)."
+          set -e
+          mkdir -p release
+          cp "build/sandstorm-${VERSION_NAME}.apk" release/sandstorm-snapshot.apk
+          git tag -f snapshot "${{ github.sha }}"
+          git push -f origin refs/tags/snapshot
+          title="Sandstorm snapshot (${VERSION_NAME})"
+          notes="Latest automatic Android build: version ${VERSION_NAME}, commit ${{ github.sha }}. Install the APK on an Android phone (allow installs from unknown sources). This release is overwritten by every build of main."
+          if gh release view snapshot >/dev/null 2>&1; then
+            gh release upload snapshot release/sandstorm-snapshot.apk --clobber
+            gh release edit snapshot --prerelease --title "$title" --notes "$notes"
+          else
+            gh release create snapshot release/sandstorm-snapshot.apk --verify-tag \
+              --prerelease --title "$title" --notes "$notes"
+          fi
 
-      # Keep only the prerelease just published: delete the older ones and their tags.
-      # Full releases (not prereleases) are never touched.
-      - name: Delete older prereleases
+      # Keep only the snapshot: delete every other prerelease and its tag (e.g. the old
+      # v0.1.x ones). Full releases (not prereleases) are never touched.
+      - name: Delete other prereleases
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release list --limit 200 --json tagName,isPrerelease \
-            --jq ".[] | select(.isPrerelease and .tagName != \"v${VERSION_NAME}\") | .tagName" |
+            --jq '.[] | select(.isPrerelease and .tagName != "snapshot") | .tagName' |
           while read -r tag; do
             echo "Deleting prerelease $tag"
             gh release delete "$tag" --yes --cleanup-tag || echo "::warning::Could not delete $tag"

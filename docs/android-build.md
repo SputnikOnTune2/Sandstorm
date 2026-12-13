@@ -5,10 +5,10 @@ The workflow `.github/workflows/android.yml` builds an APK with Godot 4.4.1 on G
 | When | What you get |
 |---|---|
 | Pull request | APK attached to the workflow run: *Actions* tab → the run → *Artifacts* (zip with the APK), kept for 3 days |
-| Push to `main` (e.g. merging a PR) | Also a **prerelease** on the *Releases* page: `v0.1.<build number>` with the APK attached. It **replaces** the previous one: older prereleases and their tags are deleted once the new one is published |
+| Push to `main` (e.g. merging a PR) | Also the **snapshot** prerelease on the *Releases* page (tag `snapshot`, title shows the version `0.1.<build number>`). Every build **overwrites** it: the tag moves to the new commit and `sandstorm-snapshot.apk` is replaced, so the download link never changes: `https://github.com/<owner>/<repo>/releases/download/snapshot/sandstorm-snapshot.apk`. Any other prereleases are deleted |
 | Manually | *Actions* tab → *Android build* → *Run workflow* (same as a push to `main`) |
 
-Storage: only the newest prerelease is kept, and run artifacts expire after 3 days (`RETENTION_DAYS` in the workflow). Full (non-pre) releases are never deleted, so to keep a build for good, edit its release and untick *Set as a pre-release*.
+Storage: only the snapshot prerelease is kept, and run artifacts expire after 3 days (`RETENTION_DAYS` in the workflow). Full (non-pre) releases are never deleted, so to keep a build for good, edit its release and untick *Set as a pre-release*.
 
 Only 64-bit ARM phones are built for (`arm64-v8a`): practically every Android phone from the last ~7 years.
 
