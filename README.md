@@ -81,3 +81,9 @@ The enemy vehicles and the water tanker are built from the shared parts in `scri
 ```bash
 xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- /tmp/enemies [bike buggy siphon cutter escort cargo rig mother tanker ghost wasp sentinel]
 ```
+
+The Spillway's flood wave (front, side, from above, and caught in it):
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_flood.tscn -- /tmp/flood
+```

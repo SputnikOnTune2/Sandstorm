@@ -256,3 +256,26 @@ Slag geysers (`SlagGeyser`):
   - It shoots up, wobbles, then sinks back into the mouth.
   - Blobs rain from the top, sparks burst at the start and an orange flash lights the area.
   - A smoke puff follows once it's over.
+
+## Flood water (Spillway, built 2026-12-13)
+
+The Spillway's flood is drawn by `shaders/flood_water.gdshader`. The old wave was three see-through boxes; it is now one mesh built by `MissionSpillway._wave_mesh` from a side profile:
+- **Shape:** a steep face, 13 m high, rises from a toe 8–9 m behind the flood front to a curling crest. The flood water behind it stretches 250 m back up the riverbed. The wave is 260 m wide and sinks to a quarter of its height over the last 50 m at each end.
+- **Movement:** along its width the wave rises and sags, and the front bulges ahead or lags behind, so its top edge isn't a straight line. Swells roll over the water behind.
+- **Water:** dark grey-green with brown silt swirls. It is fairly rough, so it doesn't mirror the pale desert sky and read as sand.
+- **Foam:**
+  - a ragged white band on the crest;
+  - foam streaks pouring down the face;
+  - white water churning at the toe;
+  - foam rafts and flow lines drifting on the water behind.
+  
+  The pattern flows towards the front, so the water seems to rush over the crest.
+- **The lip:** its underside is darker, in its own shadow.
+- **On top:** wreckage rides the crest and tumbles over it: planks, barrels, a door, tyres and a fence panel. Fine spray flies off the crest.
+- **Caught:** while the water has you, the wave is hidden, as before, so the camera isn't inside it. A torrent surface, the same shader, then runs round the car at wheel height. Its pattern is fixed to the riverbed and flows on top of that. The fog in the water is lighter than before (0.03), so you can see the torrent.
+
+The chase camera sits 9 m behind the car and the wave's face 8 m behind the front, so on a straight road you mostly see the wave on curves and when it catches you. Check it with `tools/render_flood.tscn`. It parks the wave on the gorge road and saves `front.png`, `side.png`, `high.png` and `caught.png`:
+
+```bash
+xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_flood.tscn -- /tmp/flood
+```
