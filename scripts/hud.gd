@@ -12,6 +12,11 @@ const STEAM_RADIUS := 62.0
 const TEXT := Color(1.0, 0.96, 0.88)
 const PANEL := Color(0.17, 0.14, 0.13, 0.75)   # dark oil, semi-transparent
 
+## Pressed the II button (or Esc) in a mission: the Mission opens its pause menu.
+signal pause_pressed
+
+const PAUSE_RADIUS := 34.0
+
 var car: Car
 var weapons: CarWeapons
 var scrap: int = 0
@@ -44,6 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo and key.physical_keycode == KEY_R:
 			get_tree().reload_current_scene()
+		elif key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE and mission_mode:
+			pause_pressed.emit()
+		elif key.pressed and not key.echo and key.physical_keycode == KEY_P and mission_mode:
+			pause_pressed.emit()
 		elif key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
 			get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
@@ -74,6 +83,9 @@ func _on_press(index: int, pos: Vector2) -> void:
 	if car != null and car.is_wrecked and not mission_mode:
 		get_tree().reload_current_scene()
 		return
+	if mission_mode and pos.distance_to(_pause_center()) <= PAUSE_RADIUS * 1.3:
+		pause_pressed.emit()
+		return
 	var buttons := _buttons()
 	for key: String in buttons:
 		var b: Dictionary = buttons[key]
@@ -88,6 +100,18 @@ func _on_press(index: int, pos: Vector2) -> void:
 		_steer_origin = pos
 		_steer_pos = pos
 		_update_steer()
+
+
+## Pause button (missions): top right, left of the speed panel.
+func _pause_center() -> Vector2:
+	return Vector2(size.x - 24.0 - 190.0 - 22.0 - PAUSE_RADIUS, 14.0 + PAUSE_RADIUS)
+
+
+## Lets go of everything held (the game is pausing: no stuck gas or nitro after).
+func release_all() -> void:
+	for index in _button_fingers.keys():
+		_on_release(index)
+	_on_release(_steer_finger)
 
 
 func _on_release(index: int) -> void:
@@ -146,6 +170,14 @@ func _draw() -> void:
 	draw_string(font, Vector2(right_x - 300, 112), "FPS %d" % Engine.get_frames_per_second(),
 		HORIZONTAL_ALIGNMENT_RIGHT, 300, 16, TEXT)
 
+	# Pause (missions).
+	if mission_mode and not car.is_wrecked:
+		var pc := _pause_center()
+		draw_circle(pc, PAUSE_RADIUS, PANEL)
+		draw_arc(pc, PAUSE_RADIUS, 0.0, TAU, 32, Art.BRASS, 3.0)
+		for dx: float in [-8.0, 8.0]:
+			draw_rect(Rect2(pc + Vector2(dx - 4.0, -13.0), Vector2(8, 26)), TEXT)
+
 	# Joystick (left thumb): left/right steers, up = gas, down = brake / reverse.
 	var rest := Vector2(160, size.y - 150)
 	var base := _steer_origin if _steer_finger != -1 else rest
@@ -185,7 +217,7 @@ func _draw() -> void:
 
 	# Desktop hint.
 	draw_string(font, Vector2(0, size.y - 16),
-		"Keys: WASD/arrows drive · Shift/Space nitro · E special weapon · R restart · Esc menu",
+		"Keys: WASD/arrows drive · Shift/Space nitro · E special weapon · R restart · Esc " + ("pause" if mission_mode else "menu"),
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, TEXT.darkened(0.2))
 
 	if car.is_wrecked and not mission_mode:

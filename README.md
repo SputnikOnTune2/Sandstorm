@@ -29,6 +29,8 @@ godot --headless --path . --fixed-fps 60 -s tools/smoke_test.gd     # driving, t
 godot --headless --path . -s tools/trade_test.gd                    # trading and saved progress
 godot --headless --path . -s tools/boilerback_test.gd               # the Boilerback deal in Rustcradle's workshop
 godot --headless --path . -s tools/save_slots_test.gd               # save slots and the start menu
+godot --headless --path . -s tools/graphics_test.gd                 # graphics levels: applied, saved, menu button
+godot --headless --path . --fixed-fps 60 -s tools/pause_test.gd     # pause menu in a mission road
 godot --headless --path . -s tools/camera_wall_test.gd             # camera behind the buildings: see-through around the car
 godot --headless --path . -s tools/town_test.gd                     # town screen buttons (armour bar, cargo racks, special weapons)
 godot --headless --path . --fixed-fps 60 -s tools/mission_test.gd   # Mission 1 autopilot
@@ -93,3 +95,7 @@ Every mission road with the game's lighting and colour grading (the chase view a
 ```bash
 xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x540 res://tools/render_missions.tscn -- /tmp/missions
 ```
+
+The render tools (and tests) always run at High graphics and never touch the saved level.
+To render another level, set `GFX=low` or `GFX=medium`, e.g.
+`GFX=low xvfb-run -a godot ... res://tools/render_missions.tscn -- /tmp/low mission1`.

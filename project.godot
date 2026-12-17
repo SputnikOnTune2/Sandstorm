@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.4", "Mobile")
 PlayerInput="*res://scripts/player_input.gd"
 GameState="*res://scripts/game_state.gd"
 Sfx="*res://scripts/sfx.gd"
+Graphics="*res://scripts/graphics.gd"
 
 [display]
 
@@ -43,4 +44,8 @@ occlusion_target={
 ground_tint={
 "type": "vec3",
 "value": Vector3(0.584, 0.381, 0.147)
+}
+gfx_detail={
+"type": "float",
+"value": 2.0
 }

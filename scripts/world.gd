@@ -5,6 +5,10 @@ extends RefCounted
 
 const CLOUDS := preload("res://art/sky/clouds.png")
 const SKY_SHADER := preload("res://shaders/desert_sky.gdshader")
+## Groups of the WorldEnvironment and the sun, so a change of graphics level
+## (GraphicsSettings) reaches a running mission.
+const ENV_GROUP := "world_environment"
+const SUN_GROUP := "world_sun"
 
 
 ## Returns the Environment, so a mission can change the fog (e.g. a sandstorm).
@@ -29,8 +33,10 @@ static func add_environment(parent: Node) -> Environment:
 	env.fog_sky_affect = 0.15              # Clouds and sun show through the haze.
 	env.fog_sun_scatter = 0.2              # The haze glows towards the sun.
 	env.glow_enabled = true                # Lets the neon accents bloom.
+	apply_quality(env)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
+	world_env.add_to_group(ENV_GROUP)
 	parent.add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
@@ -39,8 +45,48 @@ static func add_environment(parent: Node) -> Environment:
 	sun.light_energy = SUN_ENERGY
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
+	apply_sun_quality(sun)
+	sun.add_to_group(SUN_GROUP)
 	parent.add_child(sun)
 	return env
+
+
+## Graphics level (GraphicsSettings) for the environment: High keeps the full
+## look; Medium uses fewer glow passes; Low drops glow, the colour curve
+## (contrast and saturation stay) and the haze's glow towards the sun.
+static func apply_quality(env: Environment) -> void:
+	if env == null:
+		return
+	var level := GraphicsSettings.level
+	if not env.has_meta("gfx_glow"):
+		env.set_meta("gfx_glow", env.glow_enabled)
+		env.set_meta("gfx_sun_scatter", env.fog_sun_scatter)
+	env.glow_enabled = bool(env.get_meta("gfx_glow")) and level != GraphicsSettings.LOW
+	# Glow blurs down a chain of ever smaller images; Medium stops one level sooner.
+	env.set_glow_level(3, 1.0)
+	env.set_glow_level(4, 0.6 if level == GraphicsSettings.MEDIUM else 0.0)
+	env.set_glow_level(5, 0.0 if level == GraphicsSettings.MEDIUM else 1.0)
+	env.fog_sun_scatter = 0.0 if level == GraphicsSettings.LOW else float(env.get_meta("gfx_sun_scatter"))
+	if env.has_meta("gfx_curve"):
+		env.adjustment_color_correction = null if level == GraphicsSettings.LOW else env.get_meta("gfx_curve")
+
+
+## Graphics level for the sun's shadows: full on High, shorter with two
+## cascades and a smaller shadow map on Medium, none on Low.
+static func apply_sun_quality(sun: DirectionalLight3D) -> void:
+	var level := GraphicsSettings.level
+	if not sun.has_meta("gfx_shadow"):
+		sun.set_meta("gfx_shadow", sun.shadow_enabled)
+		sun.set_meta("gfx_distance", sun.directional_shadow_max_distance)
+	sun.shadow_enabled = bool(sun.get_meta("gfx_shadow")) and level != GraphicsSettings.LOW
+	var full: float = sun.get_meta("gfx_distance")
+	match level:
+		GraphicsSettings.HIGH:
+			sun.directional_shadow_max_distance = full
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_:
+			sun.directional_shadow_max_distance = minf(full, GraphicsSettings.SHADOW_DISTANCE[GraphicsSettings.MEDIUM])
+			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 
 ## Lighting and colour grading (docs/art-style.md). Daylight: a warm sun
@@ -71,7 +117,8 @@ static func grade(env: Environment, dusk: bool = false) -> void:
 	var tex := GradientTexture1D.new()
 	tex.gradient = curve
 	tex.width = 256
-	env.adjustment_color_correction = tex
+	env.set_meta("gfx_curve", tex)
+	env.adjustment_color_correction = null if GraphicsSettings.level == GraphicsSettings.LOW else tex
 
 
 ## Recolour the sky (shaders/desert_sky.gdshader). Ground horizon = sky horizon.

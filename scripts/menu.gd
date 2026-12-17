@@ -55,9 +55,26 @@ func _ready() -> void:
 	for n in range(1, GameState.SLOTS + 1):
 		column.add_child(_slot_row(n))
 
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 12)
+	column.add_child(bottom)
 	var arena := _button("TEST ARENA", Vector2(0, 64), 24)
+	arena.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena.pressed.connect(func() -> void: get_tree().change_scene_to_file(TEST_ARENA))
-	column.add_child(arena)
+	bottom.add_child(arena)
+	# Graphics level (GraphicsSettings): each press goes one level on, applied
+	# and saved at once. Choosing one also ends the first mission's automatic check.
+	var gfx := _button(_graphics_text(), Vector2(BUTTON_WIDTH * 2 + 12, 64), 22)
+	gfx.pressed.connect(func() -> void:
+		GraphicsSettings.auto_checked = true
+		GraphicsSettings.set_level((GraphicsSettings.level + 1) % GraphicsSettings.NAMES.size())
+		gfx.text = _graphics_text()
+		Sfx.play("ui_click"))
+	bottom.add_child(gfx)
+
+
+func _graphics_text() -> String:
+	return "GRAPHICS: %s" % GraphicsSettings.level_name()
 
 
 ## The title picture (tools/render_menu.gd), darkened down the middle so the

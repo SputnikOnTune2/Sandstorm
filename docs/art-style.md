@@ -312,3 +312,37 @@ The auto-gun fires about 8 times a second. Each hit used to flash the whole enem
 - **Blocked shots:** when a shot hits a wall or another enemy, the beam ends there.
 - **The target:** sparks at the hit point (at most every 0.12 s per enemy), the hit sound and the health bar.
 - **No flash:** enemy bodies no longer flash. The escorted water tanker and the Remnant strongbox still flash when enemies hit them, as a warning that your escort is taking damage.
+
+## Graphics levels (built 2026-12-17)
+
+Phones differ a lot in power, so the look comes in three levels: **High** (the full look above),
+**Medium** and **Low**. Only the look changes: collision, damage and AI are the same at every level.
+Code: `scripts/graphics_settings.gd` (the levels and how they are applied), `scripts/graphics.gd`
+(autoload: loads and applies the level, thins out particles as they appear), `World.apply_quality`
+and `World.apply_sun_quality` (environment and sun), the global shader value `gfx_detail`
+(0 Low, 1 Medium, 2 High) in `shaders/surface_noise.gdshaderinc`, and `scripts/frame_check.gd`.
+
+| | High | Medium | Low |
+|---|---|---|---|
+| Render resolution (3D only; the HUD stays sharp) | 100% | 80% | 65% |
+| Sun shadows | 80 m, 4 cascades | 50 m, 2 cascades, half the shadow map | off |
+| Glow | full | one blur level fewer | off |
+| Colour grading | full | full | contrast and saturation, no colour curve |
+| Haze | glows towards the sun | same | no sun glow |
+| Road, ground, flood shaders | full detail | Voronoi cells search 4 neighbours instead of 9; fine detail fades out nearer | no cell borders (no cracks), no fine detail, no bump: flat colours with the big features (patches, potholes, sand drifts, tufts) |
+| Particles | all | 60% | 30% |
+| Frame-rate cap | 60 | 60 | 30 |
+
+- **Choosing:** the GRAPHICS button on the start menu goes LOW → MEDIUM → HIGH, applied at once and
+  saved in `user://settings.json` (key `graphics`, next to `last_slot`).
+- **First start:** Medium. In the first mission, 3 s after GO, the frame rate is measured for 8 s;
+  below 45 fps the level steps down one (banner "GRAPHICS LOWERED: LOW"), is saved, and is measured
+  again, until the game runs smoothly or the level is Low. Then the check is done for good
+  (`graphics_checked`). Choosing a level in the menu also ends it.
+- **Particles** keep their original amount in the meta key `gfx_amount`; a script that changes the
+  amount of a running system later (a boss's smoke getting heavier) sets it unscaled.
+- **Tools and tests** (anything started from `res://tools/`) run at High and never save the level;
+  `GFX=low|medium|high` picks another level for them.
+- New shaders with expensive detail should read `gfx_detail` (it is uniform across the screen, so its
+  branches are free) and new particle systems need nothing: the autoload thins them out.
+

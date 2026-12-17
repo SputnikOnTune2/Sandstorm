@@ -30,6 +30,7 @@ var car: Car
 var hud: Hud
 var mission_hud: MissionHud
 var environment: Environment
+var pause_menu: PauseMenu
 
 ## How often the car was put back on the track (for tests and balancing).
 var track_resets: int = 0
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_enemies()
 	_build_hud()
+	FrameCheck.attach(self)
 	_set_running(false)
 	banner.emit("3", Art.BRASS)
 	Sfx.play("ui_tick")
@@ -331,6 +333,54 @@ func _build_hud() -> void:
 	mission_hud = MissionHud.new()
 	mission_hud.mission = self
 	layer.add_child(mission_hud)
+	pause_menu = PauseMenu.new()
+	pause_menu.mission = self
+	layer.add_child(pause_menu)
+	hud.pause_pressed.connect(pause)
+
+
+# --- Pause ----------------------------------------------------------------------
+
+## Opens the pause menu (PauseMenu) while the road is on.
+func pause() -> void:
+	hud.release_all()
+	pause_menu.open()
+
+
+func can_pause() -> bool:
+	return state == State.COUNTDOWN or state == State.RUNNING
+
+
+## Restart or turn back from the pause menu: like losing the road, the scrap
+## collected is kept; the cargo and armour in GameState were never changed.
+func give_up() -> void:
+	if can_pause():
+		GameState.keep_scrap(scrap)
+		scrap = 0
+
+
+func _enter_tree() -> void:
+	# The phone's back button pauses instead of closing the game (see _notification).
+	get_tree().quit_on_go_back = false
+
+
+func _exit_tree() -> void:
+	get_tree().quit_on_go_back = true
+	get_tree().paused = false
+
+
+func _notification(what: int) -> void:
+	if pause_menu == null:
+		return
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if pause_menu.visible:
+				pause_menu.close()
+			else:
+				pause()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if OS.has_feature("mobile"):
+				pause()   # a call or the home button: don't drive on blind
 
 
 ## A start line across the road just ahead of the player.
