@@ -4,7 +4,7 @@ _Tag: MVP. First playable build 2026-12-03. Design: see `docs/gdd.md`._
 
 ## How to play it
 Run the project. The menu offers **Mission 1** and the **Test arena**.
-Esc goes back to the menu; R restarts.
+Esc (or the II button, top right) pauses: resume, restart the road, or back to town; R restarts.
 
 ## What's built
 | Part | Details |

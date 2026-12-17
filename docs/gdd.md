@@ -59,6 +59,7 @@ _With towns (MVP, decided 2026-12-03):_ buy the local product → drive the miss
 - Right thumb: boost and special-weapon buttons.
 - Shooting is automatic, with no aiming needed.
 - Touch targets at least 48 px.
+- **Pause (decided 2026-12-17):** a II button at the top right of every mission road (also Esc / P, and the phone's back button; the game also pauses when the app goes to the background). The pause menu has RESUME, RESTART ROAD, BACK TO <the town you set off from> and the graphics level. Restart and back ask for a second tap and count like losing the road: the scrap collected is kept, cargo and armour are as you set off. Code: `scripts/pause_menu.gd`; test: `tools/pause_test.gd`.
 
 ## World Structure
 - MVP: **one desert zone** with a hub town plus several mission tracks.
