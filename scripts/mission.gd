@@ -74,6 +74,7 @@ func _ready() -> void:
 	_spawn_player()
 	_spawn_enemies()
 	_build_hud()
+	FrameCheck.attach(self)
 	_set_running(false)
 	banner.emit("3", Art.BRASS)
 	Sfx.play("ui_tick")

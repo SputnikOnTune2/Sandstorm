@@ -1,5 +1,14 @@
 // Shared noise for the road and ground shaders (road.gdshader, ground.gdshader).
 // Sine-free hashes, so they stay stable on mobile GPUs at large world coordinates.
+//
+// gfx_detail is the graphics level (GraphicsSettings: 0 Low, 1 Medium, 2 High).
+// It is the same for every pixel, so its branches cost nothing on the GPU:
+//   Medium: cells() searches 4 neighbours instead of 9, fine detail fades
+//           out nearer the camera.
+//   Low:    cells() has no borders (no cracks, one cheap lookup), fine detail
+//           is gone, no bump: flat colours with the big features.
+
+global uniform float gfx_detail;
 
 float hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -29,13 +38,25 @@ float noise2(vec2 p) {
 vec4 cells(vec2 p) {
 	vec2 g = floor(p);
 	vec2 f = fract(p);
+	if (gfx_detail < 0.5) {
+		// Low: just this square's point; no borders.
+		vec2 c = hash2(g) * 0.8 + 0.1;
+		return vec4(1.0, hash(g + 3.7), f - c);
+	}
 	float d1 = 8.0;
 	float d2 = 8.0;
 	float id = 0.0;
 	vec2 rel = vec2(0.0);
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 o = vec2(float(x), float(y));
+	// Medium: only the 2x2 squares on the side of the nearest corner.
+	vec2 start = vec2(-1.0);
+	int n = 3;
+	if (gfx_detail < 1.5) {
+		start = step(0.5, f) - 1.0;
+		n = 2;
+	}
+	for (int y = 0; y < n; y++) {
+		for (int x = 0; x < n; x++) {
+			vec2 o = start + vec2(float(x), float(y));
 			vec2 c = o + hash2(g + o) * 0.8 + 0.1 - f;
 			float d = dot(c, c);
 			if (d < d1) {
@@ -54,12 +75,16 @@ vec4 cells(vec2 p) {
 // How much of a feature `size` metres across still shows at `mpp` metres per
 // pixel: 1 up close, fading to 0 before it would shimmer.
 float detail(float size, float mpp) {
-	return clamp(size / (mpp * 3.0) - 0.5, 0.0, 1.0);
+	float k = gfx_detail > 1.5 ? 3.0 : (gfx_detail > 0.5 ? 5.0 : 40.0);
+	return clamp(size / (mpp * k) - 0.5, 0.0, 1.0);
 }
 
 // Bump from a height field without tangents (screen-space derivatives).
 // view_pos = VERTEX, n = NORMAL (both view space), h in metres.
 vec3 bump_normal(vec3 view_pos, vec3 n, float h) {
+	if (gfx_detail < 0.5) {
+		return n;
+	}
 	vec3 dpdx = dFdx(view_pos);
 	vec3 dpdy = dFdy(view_pos);
 	float dhdx = dFdx(h);

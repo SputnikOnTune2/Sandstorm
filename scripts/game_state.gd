@@ -80,9 +80,7 @@ func slot_exists(n: int) -> bool:
 ## load it: call load_game() or new_game() after.
 func select_slot(n: int) -> void:
 	slot = clampi(n, 1, SLOTS)
-	var f := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify({"last_slot": slot}))
+	GraphicsSettings.save_setting("last_slot", slot)   # keeps the other settings (graphics)
 
 
 ## Plays slot n: loads it, or starts a new game there if it is empty.
