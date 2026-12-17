@@ -74,6 +74,7 @@ func _build() -> void:
 
 	_map = MapView.new()
 	_map.here = _here
+	_map.custom_minimum_size = Vector2(520, 0)
 	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_map.clip_contents = true
 	body.add_child(_map)
@@ -81,7 +82,8 @@ func _build() -> void:
 	for id in TradeData.map_roads_from(_here):
 		var b := _button(String(TradeData.map_road_info(id, _here)["name"]).to_upper(), _select.bind(id))
 		b.toggle_mode = true
-		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_font_size_override("font_size", 17)
+		_style_road_button(b)
 		_map.add_child(b)
 		_road_buttons[id] = b
 	_map.resized.connect(_place_road_buttons)
@@ -115,6 +117,14 @@ func _build() -> void:
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(fill)
+	# The new car, until it is bought: what Gristle's deal still needs.
+	if not GameState.is_boilerback():
+		var status := MapScreenText.boilerback_status()
+		var deal := _label("THE BOILERBACK", 18, (Art.NEON_MAGENTA if status["ready"] else Art.BRASS).lightened(0.2))
+		box.add_child(deal)
+		var deal_text := _label(String(status["long"]), 14, TEXT.darkened(0.1))
+		deal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(deal_text)
 	_drive = _button("DRIVE", _drive_selected)
 	_drive.custom_minimum_size = Vector2(0, 84)
 	_drive.add_theme_font_size_override("font_size", 30)
@@ -138,11 +148,28 @@ func _any_built_road() -> bool:
 
 func _place_road_buttons() -> void:
 	for id in _road_buttons:
-		var r: Dictionary = TradeData.MAP_ROADS[id]
-		var mid := (_map.pin_pos(r["from"]) + _map.pin_pos(r["to"])) * 0.5
+		var mid := _map.road_mid(id)
 		var b: Button = _road_buttons[id]
 		b.size = Vector2(maxf(b.get_minimum_size().x, 150.0), BUTTON_H)
 		b.position = mid - b.size * 0.5
+
+
+## Road labels on the map: dark plates with a brass edge; cyan when chosen.
+func _style_road_button(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.13, 0.09, 0.06, 0.88)
+		var chosen: bool = state == "pressed" or state == "hover_pressed"
+		st.border_color = Art.NEON_CYAN if chosen else Art.BRASS.darkened(0.1)
+		st.set_border_width_all(0 if state == "focus" else (3 if chosen else 2))
+		st.draw_center = state != "focus"
+		st.set_corner_radius_all(5)
+		st.content_margin_left = 14
+		st.content_margin_right = 14
+		b.add_theme_stylebox_override(state, st)
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_pressed_color", Color("bff6ff"))
+	b.add_theme_color_override("font_hover_pressed_color", Color("bff6ff"))
 
 
 func _select(id: String) -> void:
@@ -196,56 +223,257 @@ func _button(text: String, on_press: Callable) -> Button:
 	return b
 
 
-## The drawn map: land, the river, roads (solid if built, dashed if not), pins.
+## The drawn map: the land (shaders/map_land.gdshader) under an ink layer with
+## the roads (curved; solid if built, dashed if not, chevrons one way), the
+## Sunrise Gate's wall, town badges, YOU ARE HERE, the Boilerback badge on
+## Rustcradle while the new car hasn't been bought, and a compass.
 class MapView extends Control:
+	const LAND_SHADER := preload("res://shaders/map_land.gdshader")
+	const INK := Color(0.13, 0.09, 0.06)
+	const ROAD := Color("ead6a4")
+	## How far each road bows out to its left, as a share of its length.
+	const BEND := {"spillway": 0.0, "glass_road": -0.1, "chrome_scar": 0.08, "slag_run": 0.12}
+	## Town badges: ring colour and icon.
+	const BADGES := {
+		"sunrise_gate": [Color("b0603a"), "gate"],
+		"holdfast_dam": [Color("c9b04a"), "gear"],
+		"lumen_vault": [Color("00e5ff"), "chip"],
+		"rustcradle": [Color("c8452f"), "flame"],
+	}
+
 	var here := ""
 	var selected := ""
+	var _land: ColorRect
+	var _ink: Control
+	var _material: ShaderMaterial
+
+	func _ready() -> void:
+		_material = ShaderMaterial.new()
+		_material.shader = LAND_SHADER
+		_land = ColorRect.new()
+		_land.material = _material
+		_land.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_land.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_land)
+		_ink = Control.new()
+		_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_ink.draw.connect(_draw_ink)
+		add_child(_ink)
+		move_child(_land, 0)
+		move_child(_ink, 1)
+
+	func _process(_delta: float) -> void:
+		_ink.queue_redraw()   # the pulsing rings
 
 	func pin_pos(id: String) -> Vector2:
 		var p: Vector2 = TradeData.MAP_NODES[id]["pos"]
-		return Vector2(lerpf(70.0, size.x - 70.0, p.x), lerpf(60.0, size.y - 60.0, p.y))
+		return Vector2(lerpf(90.0, size.x - 90.0, p.x), lerpf(70.0, size.y - 80.0, p.y))
 
-	func _draw() -> void:
-		var font := ThemeDB.fallback_font
-		draw_rect(Rect2(Vector2.ZERO, size), LAND.darkened(0.2))
-		draw_rect(Rect2(Vector2.ZERO, size), Art.BRASS.darkened(0.3), false, 2.0)
-		# The dry riverbed under the Spillway, and the dam's reservoir.
-		var dam := pin_pos("holdfast_dam")
-		draw_circle(dam + Vector2(60, -20), 42.0, Color(0.25, 0.4, 0.5, 0.7))
-		draw_polyline(PackedVector2Array([pin_pos("sunrise_gate") + Vector2(0, 30), (pin_pos("sunrise_gate") + dam) * 0.5 + Vector2(0, 40), dam + Vector2(0, 26)]), LAND.darkened(0.45), 10.0)
-		for id in TradeData.MAP_ROADS:
-			var r: Dictionary = TradeData.MAP_ROADS[id]
-			var a := pin_pos(r["from"])
-			var b := pin_pos(r["to"])
-			var built := TradeData.map_road_built(id, r["from"])
-			var col := Art.BRASS.lightened(0.15) if built else TEXT.darkened(0.45)
-			if id == selected:
-				draw_line(a, b, Art.NEON_CYAN.darkened(0.2), 12.0)
-			if built:
-				draw_line(a, b, col, 6.0)
-			else:
-				draw_dashed_line(a, b, col, 4.0, 16.0)
-			# An arrow while only one direction can be driven.
-			if r.get("one_way", false) or (built and not TradeData.map_road_built(id, r["to"])):
-				var dir := (b - a).normalized()
-				var tip := a + (b - a) * 0.75
-				draw_colored_polygon(PackedVector2Array([tip + dir * 14.0, tip - dir * 8.0 + dir.orthogonal() * 10.0, tip - dir * 8.0 - dir.orthogonal() * 10.0]), col)
-		for id in TradeData.MAP_NODES:
-			var p := pin_pos(id)
-			var is_town := TradeData.TOWNS.has(id)
-			var is_gate: bool = id == TradeData.ENTRY_NODE
-			var col := Art.BRASS if is_town else (Art.RUST.lightened(0.2) if is_gate else TEXT.darkened(0.5))
-			if id == here:
-				draw_arc(p, 30.0, 0.0, TAU, 40, Art.NEON_CYAN, 4.0)
-			draw_circle(p, 18.0, col)
-			draw_arc(p, 18.0, 0.0, TAU, 32, TEXT.darkened(0.2), 2.0)
-			var name := String(TradeData.MAP_NODES[id]["name"])
-			if not is_town and not is_gate:
-				name += "  (not built yet)"
-			draw_string(font, p + Vector2(-140, 48), name, HORIZONTAL_ALIGNMENT_CENTER, 280, 20, TEXT if is_town or is_gate else TEXT.darkened(0.4))
-			if id == here:
-				draw_string(font, p + Vector2(-100, -38), "YOU ARE HERE", HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Art.NEON_CYAN)
+	## The bend point of a road's curve.
+	func road_ctrl(id: String) -> Vector2:
+		var r: Dictionary = TradeData.MAP_ROADS[id]
+		var a := pin_pos(r["from"])
+		var b := pin_pos(r["to"])
+		if id == "spillway":   # down the riverbed, which sags south of the straight line
+			return (a + b) * 0.5 + Vector2(0, 0.12 * size.y)
+		return (a + b) * 0.5 + (b - a).orthogonal() * float(BEND.get(id, 0.0))
+
+	func road_point(id: String, t: float) -> Vector2:
+		var r: Dictionary = TradeData.MAP_ROADS[id]
+		var a := pin_pos(r["from"])
+		var b := pin_pos(r["to"])
+		var c := road_ctrl(id)
+		return a.lerp(c, t).lerp(c.lerp(b, t), t)
+
+	func road_mid(id: String) -> Vector2:
+		return road_point(id, 0.5)
+
+	func _road_line(id: String) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for i in 25:
+			pts.append(road_point(id, i / 24.0))
+		return pts
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
+		if what == NOTIFICATION_RESIZED and _material != null:
+			_material.set_shader_parameter("map_size", size)
+			_material.set_shader_parameter("gate", pin_pos("sunrise_gate"))
+			_material.set_shader_parameter("dam", pin_pos("holdfast_dam"))
+			_material.set_shader_parameter("rust", pin_pos("rustcradle"))
+			_material.set_shader_parameter("vault", pin_pos("lumen_vault"))
+			_material.set_shader_parameter("river_ctrl", road_ctrl("spillway"))
+			# The glass plain and the slag field lie off to the side of their roads.
+			_material.set_shader_parameter("glass_at", road_mid("glass_road") + Vector2(70, -20))
+			_material.set_shader_parameter("slag_at", road_mid("slag_run") + Vector2(-50, 0))
+
+	func _draw_ink() -> void:
+		var font := ThemeDB.fallback_font
+		var t := Time.get_ticks_msec() * 0.001
+		_draw_wall(font)
+		# Roads: the selected one glows, then dark casing, then the road.
+		for id in TradeData.MAP_ROADS:
+			var r: Dictionary = TradeData.MAP_ROADS[id]
+			var line := _road_line(id)
+			var built := TradeData.map_road_built(id, r["from"]) or TradeData.map_road_built(id, r["to"])
+			if id == selected:
+				var pulse := 0.75 + 0.25 * sin(t * 4.0)
+				_ink.draw_polyline(line, Color(0.0, 0.9, 1.0, 0.18 * pulse), 26.0, true)
+				_ink.draw_polyline(line, Color(0.0, 0.9, 1.0, 0.45 * pulse), 16.0, true)
+			if built:
+				_ink.draw_polyline(line, Color(INK, 0.85), 11.0, true)
+				_ink.draw_polyline(line, ROAD if id != selected else ROAD.lerp(Color("bff6ff"), 0.5), 6.0, true)
+				for i in range(1, 24, 2):   # centre line
+					_ink.draw_line(line[i], line[i + 1].lerp(line[i], 0.4), Color(INK, 0.45), 1.5, true)
+			else:
+				for i in range(0, 24, 2):
+					_ink.draw_line(line[i], line[i + 1], Color(INK, 0.55), 6.0, true)
+					_ink.draw_line(line[i], line[i + 1], Color(ROAD, 0.55), 3.0, true)
+			# Chevrons while only one direction can be driven.
+			if r.get("one_way", false) or (built and not TradeData.map_road_built(id, r["to"])):
+				for k: float in [0.3, 0.7]:
+					var p := road_point(id, k)
+					var dir := (road_point(id, k + 0.02) - p).normalized()
+					var side := dir.orthogonal() * 8.0
+					_ink.draw_polyline(PackedVector2Array([p - dir * 6.0 + side, p + dir * 4.0, p - dir * 6.0 - side]), INK, 3.0, true)
+		_draw_boilerback(font, t)
+		for id in TradeData.MAP_NODES:
+			_draw_pin(id, font, t)
+		_draw_compass(font)
+
+	## The wall the Sunrise Gate sits in, and the way back west.
+	func _draw_wall(font: Font) -> void:
+		var g := pin_pos("sunrise_gate")
+		var x := g.x - 34.0
+		# From the north edge to a little south of the gate, then crumbled away.
+		var end_y := g.y + 120.0
+		var pts := PackedVector2Array()
+		for i in 15:
+			var y := lerpf(18.0, end_y, i / 14.0)
+			pts.append(Vector2(x + sin(i * 1.7) * 3.0, y))
+		for i in 14:
+			var a := 0.8 if i < 11 else 0.8 - (i - 10) * 0.18   # fading at the broken end
+			if i < 11 or i % 2 == 0:
+				_ink.draw_line(pts[i], pts[i + 1], Color(INK, a), 7.0, true)
+			var m := pts[i].lerp(pts[i + 1], 0.5)   # crenellations on the west face
+			_ink.draw_rect(Rect2(m + Vector2(-9, -3), Vector2(5, 6)), Color(INK, a))
+		var arrow_y := g.y + 64.0
+		_ink.draw_line(Vector2(x - 12, arrow_y), Vector2(18, arrow_y), Color(INK, 0.6), 2.0, true)
+		_ink.draw_colored_polygon(PackedVector2Array([Vector2(10, arrow_y), Vector2(22, arrow_y - 6), Vector2(22, arrow_y + 6)]), Color(INK, 0.6))
+		_text(font, Vector2(14, arrow_y - 8), "CINDER CROSS", 13, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 120, false)
+
+	func _draw_pin(id: String, font: Font, t: float) -> void:
+		var p := pin_pos(id)
+		var badge: Array = BADGES.get(id, [TEXT, ""])
+		var ring: Color = badge[0]
+		if id == here:
+			var k := fmod(t * 0.8, 1.0)
+			_ink.draw_arc(p, 30.0 + 22.0 * k, 0.0, TAU, 48, Color(0.0, 0.9, 1.0, 0.8 * (1.0 - k)), 3.0, true)
+			_ink.draw_arc(p, 31.0, 0.0, TAU, 48, Art.NEON_CYAN, 3.0, true)
+		_ink.draw_circle(p + Vector2(2, 3), 25.0, Color(0, 0, 0, 0.35))   # shadow
+		_ink.draw_circle(p, 25.0, INK)
+		_ink.draw_arc(p, 22.0, 0.0, TAU, 40, ring, 4.0, true)
+		_draw_icon(String(badge[1]), p, ring)
+		var town := TradeData.TOWNS.has(id)
+		var name := String(TradeData.MAP_NODES[id]["name"])
+		_text(font, p + Vector2(-150, 50), name.to_upper(), 19, TEXT if town or id == TradeData.ENTRY_NODE else TEXT.darkened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 300, true)
+		if town:
+			var faction := String(TradeData.TOWNS[id]["faction"])
+			_text(font, p + Vector2(-150, 68), faction, 13, ring.lerp(TEXT, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 300, true)
+		if id == here:
+			var tag := Rect2(p + Vector2(-62, -62), Vector2(124, 24))
+			_ink.draw_rect(tag, Color(INK, 0.85))
+			_ink.draw_rect(tag, Art.NEON_CYAN, false, 2.0)
+			_text(font, tag.position + Vector2(0, 18), "YOU ARE HERE", 14, Art.NEON_CYAN, HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, false)
+
+	func _draw_icon(kind: String, p: Vector2, col: Color) -> void:
+		match kind:
+			"gear":   # Brass Covenant: a gear
+				var pts := PackedVector2Array()
+				for i in 32:
+					var a := i * TAU / 32.0
+					pts.append(p + Vector2(cos(a), sin(a)) * (11.0 if (i / 2) % 2 == 0 else 8.0))
+				_ink.draw_colored_polygon(pts, col)
+				_ink.draw_circle(p, 3.5, INK)
+			"chip":   # Neon Remnant: a chip
+				_ink.draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), col, false, 2.5)
+				_ink.draw_rect(Rect2(p - Vector2(3.5, 3.5), Vector2(7, 7)), Art.NEON_MAGENTA)
+				for k: float in [-4.0, 0.0, 4.0]:
+					_ink.draw_line(p + Vector2(k, -8), p + Vector2(k, -12), col, 2.0)
+					_ink.draw_line(p + Vector2(k, 8), p + Vector2(k, 12), col, 2.0)
+					_ink.draw_line(p + Vector2(-8, k), p + Vector2(-12, k), col, 2.0)
+					_ink.draw_line(p + Vector2(8, k), p + Vector2(12, k), col, 2.0)
+			"flame":   # Rustborn clans: the forge flame
+				_ink.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -13), p + Vector2(7, -2), p + Vector2(8, 6), p + Vector2(0, 11), p + Vector2(-8, 6), p + Vector2(-7, -3), p + Vector2(-3, 1)]), col)
+				_ink.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -3), p + Vector2(4, 4), p + Vector2(0, 9), p + Vector2(-4, 4)]), Color("ffb347"))
+			"gate":   # the Sunrise Gate: an arch
+				_ink.draw_rect(Rect2(p + Vector2(-11, -6), Vector2(22, 16)), col)
+				_ink.draw_rect(Rect2(p + Vector2(-5, -1), Vector2(10, 11)), INK)
+				_ink.draw_circle(p + Vector2(0, -1), 5.0, INK)
+				for k: float in [-11.0, -3.0, 5.0]:
+					_ink.draw_rect(Rect2(p + Vector2(k, -11), Vector2(6, 5)), col)
+
+	## Gristle's deal: a badge by Rustcradle until the Boilerback is bought.
+	func _draw_boilerback(font: Font, t: float) -> void:
+		if GameState.is_boilerback():
+			return
+		var town := String(TradeData.BOILERBACK["town"])
+		var p := pin_pos(town)
+		var status := MapScreenText.boilerback_status()
+		var ready: bool = status["ready"]
+		var glow := Art.NEON_MAGENTA if ready else Art.BRASS.lightened(0.2)
+		var pulse := 0.5 + 0.5 * sin(t * 3.0)
+		_ink.draw_arc(p, 36.0 + 4.0 * pulse, 0.0, TAU, 48, Color(glow, 0.35 + 0.4 * pulse), 3.0, true)
+		var box := Rect2(p + Vector2(-236, -78), Vector2(176, 56))
+		box.position.x = maxf(box.position.x, 10.0)
+		_ink.draw_dashed_line(box.position + Vector2(box.size.x, box.size.y * 0.5), p + Vector2(-26, -10), Color(glow, 0.8), 2.0, 6.0)
+		_ink.draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Color(0, 0, 0, 0.35))
+		_ink.draw_rect(box, Color(INK, 0.92))
+		_ink.draw_rect(box, glow, false, 2.0)
+		_draw_car(box.position + Vector2(28, 26), glow)
+		_text(font, box.position + Vector2(54, 25), "BOILERBACK", 16, glow, HORIZONTAL_ALIGNMENT_LEFT, 120, false)
+		_text(font, box.position + Vector2(54, 44), String(status["short"]), 13, TEXT, HORIZONTAL_ALIGNMENT_LEFT, 120, false)
+		var tab := Rect2(box.position + Vector2(10, -18), Vector2(74, 18))
+		_ink.draw_rect(tab, glow)
+		_text(font, tab.position + Vector2(0, 14), "NEW CAR", 12, INK, HORIZONTAL_ALIGNMENT_CENTER, tab.size.x, false)
+
+	## A little side-on car with a boiler.
+	func _draw_car(c: Vector2, col: Color) -> void:
+		_ink.draw_rect(Rect2(c + Vector2(-18, -4), Vector2(36, 10)), col)
+		_ink.draw_rect(Rect2(c + Vector2(-8, -12), Vector2(14, 8)), col)
+		_ink.draw_rect(Rect2(c + Vector2(9, -14), Vector2(4, 10)), col)   # stack
+		_ink.draw_colored_polygon(PackedVector2Array([c + Vector2(18, -4), c + Vector2(25, 6), c + Vector2(18, 6)]), col)   # plough
+		for x: float in [-11.0, 11.0]:
+			_ink.draw_circle(c + Vector2(x, 7), 5.5, INK)
+			_ink.draw_circle(c + Vector2(x, 7), 4.0, col.darkened(0.3))
+
+	func _draw_compass(font: Font) -> void:
+		var c := Vector2(size.x - 56.0, 60.0)
+		_ink.draw_circle(c, 30.0, Color(INK, 0.25))
+		_ink.draw_arc(c, 30.0, 0.0, TAU, 40, Color(INK, 0.7), 2.0, true)
+		for i in 4:
+			var d := Vector2.UP.rotated(i * PI / 2.0)
+			var s := d.orthogonal() * 6.0
+			var tip_col := Art.RUSTBORN_RED if i == 0 else Color(INK, 0.85)
+			_ink.draw_colored_polygon(PackedVector2Array([c + d * 26.0, c + s, c - s]), tip_col)
+		_text(font, c + Vector2(-20, -36), "N", 16, INK, HORIZONTAL_ALIGNMENT_CENTER, 40, false)
+
+	## Text with a dark outline (so it reads on any part of the land).
+	func _text(font: Font, pos: Vector2, s: String, px: int, col: Color, align: HorizontalAlignment, width: float, outline: bool) -> void:
+		if outline:
+			_ink.draw_string_outline(font, pos, s, align, width, px, 5, Color(INK, 0.9))
+		_ink.draw_string(font, pos, s, align, width, px, col)
+
+
+## Wording of the Boilerback deal for the map (badge and side panel).
+class MapScreenText:
+	static func boilerback_status() -> Dictionary:
+		var missing := GameState.boilerback_missing()
+		var towns := GameState.zone2_towns_visited()
+		var all := TradeData.ZONE2_TOWNS.size()
+		if missing.is_empty():
+			return {"ready": true, "short": "READY TO BUY", "long": "Gristle's deal is ready: drive to Rustcradle and trade your car in."}
+		if not GameState.boilerback_unlocked():
+			var rest := missing.slice(1)   # [0] is the towns
+			return {"ready": false, "short": "towns %d / %d" % [towns, all], "long": "Gristle in Rustcradle builds you something meaner once you've seen all three towns out here (%d / %d)." % [towns, all] + ("" if rest.is_empty() else " Also needed: %s." % ", ".join(rest))}
+		return {"ready": false, "short": "deal open", "long": "Gristle's deal is open in Rustcradle. Still needed: %s." % ", ".join(missing)}

@@ -40,6 +40,27 @@ Win Gearjaw → the Sunrise Gate opens. Proposal: from then on the EAST ROAD tab
 ### The map (open)
 A 2D map screen instead of the fixed loop: towns are pins, roads are lines, tap a road to drive it. Each road is a mission track, drivable in **both directions** (the same track driven backwards, with its own enemies per direction).
 
+**Look (redrawn 2026-12-17):** an old surveyor's chart, with burnt edges. The land is drawn by `shaders/map_land.gdshader`: contour lines over shaded dunes and ridges along the north edge. Each road's country is painted in:
+- the Spillway's dry riverbed, running down to Holdfast's reservoir;
+- the glass plain;
+- the slag field, with glowing seams;
+- the Remnant's ruined grid round Lumen Vault;
+- Rustcradle's scrapyards.
+
+On top, `scripts/map_screen.gd` (MapView) draws:
+- **roads:** curved, with a dark casing. Unbuilt roads are dashed, one-way roads have chevrons, and the selected road glows cyan.
+- **the Sunrise Gate's wall,** with an arrow west to Cinder Cross.
+- **town badges** in faction colours, with icons: a gear for the Covenant, a chip for the Remnant, a forge flame for the clans, an arch for the gate.
+- **a pulsing YOU ARE HERE.**
+- **a compass.**
+
+The road names are dark plates with a brass edge.
+
+**New car marker:** until the Boilerback is bought, Rustcradle has a pulsing ring and a "NEW CAR · BOILERBACK" badge.
+- The badge's status reads "towns n / 3", "deal open", or, in magenta, "READY TO BUY".
+- The side panel spells out what Gristle's deal still needs.
+- Both disappear once the car is bought.
+
 ```
    Sunrise Gate ── Spillway ── Holdfast Dam
                                 /        \
