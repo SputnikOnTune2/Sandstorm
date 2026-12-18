@@ -3,11 +3,11 @@ extends Node3D
 ## (docs/art-style.md, "Enemy vehicles"):
 ##   xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- <out dir> [enemy ...]
 ## (A scene, not a -s script: the enemies need the game's autoloads.)
-## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, mother, tanker (the
+## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, tender (Hinge), mother, tanker (the
 ## water tanker, not an enemy), ghost, wasp, sentinel (default: all).
 ## Writes <out dir>/<enemy>_front.png and <enemy>_back.png.
 
-const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo", "rig", "mother", "tanker", "ghost", "wasp", "sentinel"]
+const ALL := ["bike", "buggy", "siphon", "cutter", "escort", "cargo", "rig", "tender", "mother", "tanker", "ghost", "wasp", "sentinel"]
 
 var _out := ""
 var _queue: Array[String] = []
@@ -90,6 +90,9 @@ func _make(enemy_name: String) -> Node3D:
 			height = ConvoyTruck.HEIGHT
 		"rig":
 			e = WarRig.new()
+			height = WarRig.HEIGHT
+		"tender":
+			e = HingeRig.new()
 			height = WarRig.HEIGHT
 		"mother":
 			e = OldMother.new()

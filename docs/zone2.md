@@ -393,3 +393,33 @@ The bot drives a clean line and never loses the time a person does on the glass,
 All three roads between the zone 2 towns now run both ways: from every town you can drive to either of the other two (only the road in from Sunrise Gate stays one-way).
 
 With a road out of Rustcradle, its map no longer shows the prototype way back. A round is now Holdfast → Lumen Vault → Rustcradle → Holdfast.
+
+## The Road Home (built 2026-12-18)
+
+Decided 2026-12-18: the way back to zone 1 is a road of its own, with **Hinge's return** as its story. Hinge survived Gearjaw, rebuilt Old Mother's coal tender as a war rig (**the Tender**) and wants her boiler back. It's in your Boilerback.
+
+| | |
+|---|---|
+| Road | **Holdfast Dam → Cinder Cross**, one-way (`MAP_ROADS["road_home"]`). Tests: **nitro** |
+| Open | Only in the **Boilerback** (`"needs": "boilerback"`, `GameState.map_road_open`). In the old car the map shows it as LOCKED with Gristle's rumour |
+| Track (≈ 3.6 km) | The dam road (concrete) → the **river bank** beside the refilled Spillway (mud patches, flood wrecks, the old town's top floors) → the **gorge** past the blown weir → **the Sunrise Gate** → the **Iron Mile** (48 m wide, sleepers, telegraph poles, Old Mother's wreck) → **Gearjaw's back gate**, still broken open |
+| Hinge | The Tender waits beside the road just past the Sunrise Gate and pulls out behind you. It hunts like the Smelter (3 m/s faster) and swings into you alongside. Its **harpoon** aims for 1.2 s (red line), then fires at where you'll be: change lanes and it misses; hooked, it reels you back until 0.5 s of nitro breaks the line (or 5 s pass) |
+| Others | Mudlark bikes on the bank, Hinge's riders on the Iron Mile (2 waves each) |
+| Win / lose | Win: through the back gate. Lose: wrecked, or Hinge gets there first and shuts the gate |
+| XMR | 150 per win, stars +40 / +80, **first trip home +250**, **wrecking the Tender +200** (Hinge bails out: _"This isn't over!"_) |
+| Stars | ★ win · ★★ under 1:30 · ★★★ under 1:22 |
+| Map | A **Cinder Cross** pin west of the gate's wall (replaces the arrow); the road curves from the dam through the gate to it |
+| Arriving | Back in zone 1 (zone 1 Heat, tributes as the Gearbreaker); Ma Tallow has a line. East again: the EAST ROAD tab, through the Sunrise Gate |
+
+Balance (autopilot `tools/road_home_test.gd`):
+
+| Car | Result |
+|---|---|
+| Boilerback as handed over, Heat 0 (seeds 1, 2) | won both, 2★ in 1:24, 136–148 of 160 left; hooked 4 times, broke free each time; Hinge 30 m behind at the gate |
+| … rockets | won, 2★; the Tender at 1,127 of 1,200 (the gun only shoots ahead, and Hinge stays behind you) |
+| … no nitro | **lost**: Hinge passed it and reached the gate first |
+| Everything maxed, Heat 3 | won, 3★ in 1:05, untouched; Hinge 145 m behind |
+
+Wrecking the Tender is a bonus for a driver who lets Hinge come alongside on purpose: the auto-gun only shoots ahead.
+
+Still open: fetch jobs that send you back to zone 1 for goods (the zone 2 towns asking for zone 1 goods), and what Hinge does next.

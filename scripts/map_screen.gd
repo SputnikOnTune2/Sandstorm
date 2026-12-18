@@ -19,6 +19,7 @@ var _tests: Label
 var _desc: Label
 var _stars: Label
 var _warn: Label
+var _job: Label
 var _drive: Button
 
 
@@ -29,7 +30,7 @@ func _ready() -> void:
 	_build()
 	var roads := TradeData.map_roads_from(_here)
 	for id in roads:
-		if TradeData.map_road_built(id, _here):
+		if GameState.map_road_open(id, _here):
 			_select(id)
 			break
 	if _selected == "" and not roads.is_empty():
@@ -114,6 +115,9 @@ func _build() -> void:
 	_warn = _label("", 15, Art.NEON_MAGENTA.lightened(0.3))
 	_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_warn)
+	_job = _label("", 16, Art.NEON_CYAN.lightened(0.3))
+	_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_job)
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(fill)
@@ -148,7 +152,7 @@ func _any_built_road() -> bool:
 
 func _place_road_buttons() -> void:
 	for id in _road_buttons:
-		var mid := _map.road_mid(id)
+		var mid := _map.road_label(id)
 		var b: Button = _road_buttons[id]
 		b.size = Vector2(maxf(b.get_minimum_size().x, 150.0), BUTTON_H)
 		b.position = mid - b.size * 0.5
@@ -181,26 +185,38 @@ func _select(id: String) -> void:
 	var r := TradeData.map_road_info(id, _here)
 	var to := TradeData.map_road_end(id, _here)
 	var built := TradeData.map_road_built(id, _here)
+	var lock := GameState.map_road_lock(id)
+	var open := built and lock == ""
 	_title.text = String(r["name"]).to_upper()
 	_route.text = "%s  →  %s" % [TradeData.town_name(_here), TradeData.town_name(to)]
 	_tests.text = "Tests: %s" % r["tests"]
 	_desc.text = r["desc"]
 	var best := int(GameState.best_stars.get(TradeData.map_road_key(id, _here), 0))
 	_stars.text = ("Best: " + "★".repeat(best) + "☆".repeat(3 - best)) if best > 0 else ""
+	_stars.visible = best > 0
 	if not built and not r.get("one_way", false) and TradeData.map_road_built(id, to):
 		_warn.text = "Only built from %s so far. The way back comes later." % TradeData.town_name(to)
 	elif not built:
 		_warn.text = "This road isn't built yet."
+	elif lock != "":
+		_warn.text = lock
 	elif _here == TradeData.ENTRY_NODE:
-		_warn.text = "No road leads back to Cinder Cross yet. Once you're through, you stay out here."
+		_warn.text = "The only way back to Cinder Cross is the Road Home from Holdfast Dam, and only in a car that can outrun what waits at the gate."
 	else:
 		_warn.text = ""
-	_drive.disabled = not built
-	_drive.text = "DRIVE" if built else "NOT BUILT YET"
+	_warn.visible = _warn.text != ""
+	_drive.disabled = not open
+	_drive.text = "DRIVE" if open else ("LOCKED" if built else "NOT BUILT YET")
+	# The job taken on the town's board, if it's for this road.
+	_job.text = ""
+	if GameState.job_on_road(TradeData.map_road_key(id, _here)):
+		var j: Dictionary = TradeData.JOBS[GameState.active_job]
+		_job.text = "YOUR JOB here: %s (+%d XMR)" % [j["text"], int(j["reward"])]
+	_job.visible = _job.text != ""
 
 
 func _drive_selected() -> void:
-	if _selected == "" or not TradeData.map_road_built(_selected, _here):
+	if _selected == "" or not GameState.map_road_open(_selected, _here):
 		return
 	GameState.select_map_road(_selected, _here)
 	get_tree().change_scene_to_file(String(TradeData.map_road_info(_selected, _here)["scene"]))
@@ -233,12 +249,16 @@ class MapView extends Control:
 	const ROAD := Color("ead6a4")
 	## How far each road bows out to its left, as a share of its length.
 	const BEND := {"spillway": 0.0, "glass_road": -0.1, "chrome_scar": 0.08, "slag_run": 0.12}
+	## Where a road's button sits along it (0..1; default the middle). The Road
+	## Home's middle is the Sunrise Gate itself, so its button sits east of it.
+	const LABEL_T := {"road_home": 0.27}
 	## Town badges: ring colour and icon.
 	const BADGES := {
 		"sunrise_gate": [Color("b0603a"), "gate"],
 		"holdfast_dam": [Color("c9b04a"), "gear"],
 		"lumen_vault": [Color("00e5ff"), "chip"],
 		"rustcradle": [Color("c8452f"), "flame"],
+		"cinder_cross": [Color("d08a3a"), "cactus"],
 	}
 
 	var here := ""
@@ -277,6 +297,8 @@ class MapView extends Control:
 		var b := pin_pos(r["to"])
 		if id == "spillway":   # down the riverbed, which sags south of the straight line
 			return (a + b) * 0.5 + Vector2(0, 0.12 * size.y)
+		if id == "road_home":   # through the Sunrise Gate: the curve passes it halfway
+			return pin_pos(TradeData.ENTRY_NODE) * 2.0 - (a + b) * 0.5
 		return (a + b) * 0.5 + (b - a).orthogonal() * float(BEND.get(id, 0.0))
 
 	func road_point(id: String, t: float) -> Vector2:
@@ -288,6 +310,9 @@ class MapView extends Control:
 
 	func road_mid(id: String) -> Vector2:
 		return road_point(id, 0.5)
+
+	func road_label(id: String) -> Vector2:
+		return road_point(id, float(LABEL_T.get(id, 0.5)))
 
 	func _road_line(id: String) -> PackedVector2Array:
 		var pts := PackedVector2Array()
@@ -341,8 +366,8 @@ class MapView extends Control:
 			_draw_pin(id, font, t)
 		_draw_compass(font)
 
-	## The wall the Sunrise Gate sits in, and the way back west.
-	func _draw_wall(font: Font) -> void:
+	## The wall the Sunrise Gate sits in (Cinder Cross lies west of it).
+	func _draw_wall(_font: Font) -> void:
 		var g := pin_pos("sunrise_gate")
 		var x := g.x - 34.0
 		# From the north edge to a little south of the gate, then crumbled away.
@@ -357,10 +382,6 @@ class MapView extends Control:
 				_ink.draw_line(pts[i], pts[i + 1], Color(INK, a), 7.0, true)
 			var m := pts[i].lerp(pts[i + 1], 0.5)   # crenellations on the west face
 			_ink.draw_rect(Rect2(m + Vector2(-9, -3), Vector2(5, 6)), Color(INK, a))
-		var arrow_y := g.y + 64.0
-		_ink.draw_line(Vector2(x - 12, arrow_y), Vector2(18, arrow_y), Color(INK, 0.6), 2.0, true)
-		_ink.draw_colored_polygon(PackedVector2Array([Vector2(10, arrow_y), Vector2(22, arrow_y - 6), Vector2(22, arrow_y + 6)]), Color(INK, 0.6))
-		_text(font, Vector2(14, arrow_y - 8), "CINDER CROSS", 13, Color(INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 120, false)
 
 	func _draw_pin(id: String, font: Font, t: float) -> void:
 		var p := pin_pos(id)
@@ -406,6 +427,12 @@ class MapView extends Control:
 			"flame":   # Rustborn clans: the forge flame
 				_ink.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -13), p + Vector2(7, -2), p + Vector2(8, 6), p + Vector2(0, 11), p + Vector2(-8, 6), p + Vector2(-7, -3), p + Vector2(-3, 1)]), col)
 				_ink.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -3), p + Vector2(4, 4), p + Vector2(0, 9), p + Vector2(-4, 4)]), Color("ffb347"))
+			"cactus":   # Cinder Cross: Ma Tallow's cactus
+				_ink.draw_rect(Rect2(p + Vector2(-2.5, -12), Vector2(5, 23)), col)
+				_ink.draw_rect(Rect2(p + Vector2(-9, -4), Vector2(4, 8)), col)
+				_ink.draw_rect(Rect2(p + Vector2(-9, 2), Vector2(9, 3)), col)
+				_ink.draw_rect(Rect2(p + Vector2(5, -8), Vector2(4, 8)), col)
+				_ink.draw_rect(Rect2(p + Vector2(0, -2), Vector2(9, 3)), col)
 			"gate":   # the Sunrise Gate: an arch
 				_ink.draw_rect(Rect2(p + Vector2(-11, -6), Vector2(22, 16)), col)
 				_ink.draw_rect(Rect2(p + Vector2(-5, -1), Vector2(10, 11)), INK)
@@ -424,9 +451,10 @@ class MapView extends Control:
 		var glow := Art.NEON_MAGENTA if ready else Art.BRASS.lightened(0.2)
 		var pulse := 0.5 + 0.5 * sin(t * 3.0)
 		_ink.draw_arc(p, 36.0 + 4.0 * pulse, 0.0, TAU, 48, Color(glow, 0.35 + 0.4 * pulse), 3.0, true)
-		var box := Rect2(p + Vector2(-236, -78), Vector2(176, 56))
-		box.position.x = maxf(box.position.x, 10.0)
-		_ink.draw_dashed_line(box.position + Vector2(box.size.x, box.size.y * 0.5), p + Vector2(-26, -10), Color(glow, 0.8), 2.0, 6.0)
+		# Up and to the left of the pin, in the open land between it and Cinder
+		# Cross (the road buttons out of Rustcradle sit on its right).
+		var box := Rect2(p + Vector2(-178, -108), Vector2(176, 56))
+		_ink.draw_dashed_line(box.position + box.size - Vector2(30, 0), p + Vector2(-16, -20), Color(glow, 0.8), 2.0, 6.0)
 		_ink.draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Color(0, 0, 0, 0.35))
 		_ink.draw_rect(box, Color(INK, 0.92))
 		_ink.draw_rect(box, glow, false, 2.0)

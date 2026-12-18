@@ -58,6 +58,8 @@ The wasteland's currency, styled after Monero: shiny coin-chips and ledger token
 - **Pitch:** the warlord who rules Gearjaw. Rebuilt himself and his train from the same scrap.
 - **Speech (loudspeakers):** _"Nice wheels. They'll look better on my wall."_
 - **Role:** puts a price on the player's car in Mission 4.
+- **He survived Gearjaw** (canon 2026-12-18). He crawled out of Old Mother's wreck, took what was left of her (the coal tender) and rebuilt it as a war rig, **the Tender**. He wants her boiler back, and it's in your Boilerback. He's the boss of the Road Home; wrecked, he bails out and walks: _"This isn't over!"_
+- **Speech (from the Tender):** _"That's my boiler you're wearing, Gearbreaker!"_ · _"Come back to Mother!"_
 
 ### Old Mother (Hinge's land-train)
 - **Pitch:** a steam locomotive on scavenged wheels, pulling a flak car and a hook car. A skull with magenta eyes on the front, cowcatcher spikes, a copper boiler that glows when she vents.
@@ -69,11 +71,11 @@ The wasteland's currency, styled after Monero: shiny coin-chips and ledger token
   - Ma Tallow: _"No road fees since Hinge fell, love. One crate's on the house for the Gearbreaker."_
   - Clerk Ordway: _"The pumps run without raids now. The guild logs one barrel as "debt of honour"."_
   - Vex-9: _"Our water arrives on time now. Please accept this complimentary loyalty allocation."_
-- **No ending yet** (decided 2026-12-06). Zone 2 drafts (towns, roads, the new car) are in `docs/zone2.md` and are not canon until decided.
+- **No ending yet** (decided 2026-12-06). Zone 2 is canon as built (towns, roads, the Boilerback; see "Zone 2" below and `docs/zone2.md`).
 
 ### The Iron Mile and the Sunrise Gate
 - **The Iron Mile:** an old rail embankment east of Gearjaw, the only road out of the zone.
-- **The Sunrise Gate:** a pre-Collapse stone arch with a brass sun at the end of the Iron Mile. What lies beyond it is zone 2 (not designed yet).
+- **The Sunrise Gate:** a pre-Collapse stone arch with a brass sun at the end of the Iron Mile. Beyond it lies zone 2 (see below); the only way back west is the Road Home.
 - Ma Tallow: _"There's a world past that rust wall, love. Nobody's seen it, 'cause nobody's come back."_
 
 ### Trading towns
@@ -171,6 +173,12 @@ _Built so far: Holdfast Dam, the Spillway, the Slag Run, Rustcradle, the Glass R
 - **The Strongbox:** the Remnant's armoured hauler, **LUMEN CUSTODY** on its flanks, carrying the Vault's coolant out to the **Remnant custody checkpoint**. Sealed by four chrome locks with magenta cores; its hull holds a charge and bites anything that rides too close. The clans have wanted that coolant for years (their welding rigs drink it).
 - **Sentinels:** the Remnant's escort cars, low chrome wedges that sit just ahead of you and shoot back with a blue rear emitter. Polite, efficient, relentless.
 - Gristle's tip, if you ask: _"Locks laugh at your steam. Bring a gun that doesn't stop."_
+
+### The Road Home and the Tender
+- **The Road Home:** the way back west, Holdfast Dam to Cinder Cross. Up the bank of the refilled Spillway (the old river town's top floors stand dry beside it), through the gorge past the weir you blew, back through the Sunrise Gate and along the Iron Mile, past Old Mother's burnt-out wreck, to Gearjaw's back gate, still broken open since you broke out.
+- **The Tender:** Old Mother's coal tender on truck wheels, Rustborn red, her spiked cowcatcher and magenta-eyed skull bolted to the front, a brass **harpoon cannon** on the cab roof and her firebox still glowing at the back. Hinge drives it.
+- Word reaches Rustcradle first. Gristle: _"Word is Hinge crawled out of that wreck. Man's sentimental about his engines."_
+- Ma Tallow, when you're home: _"Back from past the gate! With Hinge on your tail, I hear. That man never could let go of an engine, love."_
 
 ## Rustborn siphon raiders
 - **Pitch:** Rustborn buggies with a pump drum and a hose spike, built to drink a tanker dry on the move.

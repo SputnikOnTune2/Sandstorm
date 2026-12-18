@@ -18,12 +18,14 @@ var _banner_time: float = 0.0
 var _result_timer: float = 0.0
 var _retry_rect := Rect2()
 var _menu_rect := Rect2()
+var _road_key := ""   # this road's key, for the job line (GameState.job_on_road)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mission.banner.connect(_on_banner)
+	_road_key = GameState.current_road_key()
 
 
 func _on_banner(text: String, color: Color) -> void:
@@ -78,6 +80,7 @@ func _draw() -> void:
 	_draw_edge_glow()
 	_draw_hit_flash()
 	_draw_distance_bar(font)
+	_draw_job(font)
 	_draw_warnings(font)
 	if _banner_time > 0.0 and not _finished():
 		var size_px := 72 if _banner_text.length() <= 2 else 40
@@ -161,6 +164,20 @@ func _draw_distance_bar(font: Font) -> void:
 		draw_rect(Rect2(bx, by + 4, bw, 18), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(bx, by + 4, bw * clampf(float(bar["value"]), 0.0, 1.0), 18), bar["color"])
 		draw_rect(Rect2(bx, by + 4, bw, 18), Art.BRASS, false, 2.0)
+
+
+## The job taken for this road (GameState.active_job), under the armour bars.
+func _draw_job(font: Font) -> void:
+	if _finished() or not GameState.job_on_road(_road_key):
+		return
+	var j: Dictionary = TradeData.JOBS[GameState.active_job]
+	var text := "JOB: %s" % j["text"]
+	var progress := GameState.job_progress(mission.kills)
+	if progress != "":
+		text += "   " + progress
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0
+	draw_rect(Rect2(18, 104, w, 28), PANEL)
+	draw_string(font, Vector2(28, 124), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Art.NEON_CYAN.lightened(0.3))
 
 
 func _marker(x: float, y: float, r: float, color: Color) -> void:

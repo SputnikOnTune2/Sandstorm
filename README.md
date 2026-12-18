@@ -31,6 +31,7 @@ godot --headless --path . -s tools/boilerback_test.gd               # the Boiler
 godot --headless --path . -s tools/save_slots_test.gd               # save slots and the start menu
 godot --headless --path . -s tools/graphics_test.gd                 # graphics levels: applied, saved, menu button
 godot --headless --path . --fixed-fps 60 -s tools/pause_test.gd     # pause menu in a mission road
+godot --headless --path . -s tools/jobs_test.gd                     # job boards: posting, paying, saving, JOBS tab
 godot --headless --path . -s tools/camera_wall_test.gd             # camera behind the buildings: see-through around the car
 godot --headless --path . -s tools/town_test.gd                     # town screen buttons (armour bar, cargo racks, special weapons)
 godot --headless --path . --fixed-fps 60 -s tools/mission_test.gd   # Mission 1 autopilot
@@ -39,6 +40,7 @@ godot --headless --path . --fixed-fps 60 -s tools/storm_test.gd     # Mission 3 
 godot --headless --path . --fixed-fps 60 -s tools/gearjaw_test.gd   # Mission 4 autopilot (UPGRADES=max SPECIAL=rockets)
 godot --headless --path . --fixed-fps 60 -s tools/spillway_test.gd  # Zone 2: the Spillway autopilot (UPGRADES=max by default)
 godot --headless --path . --fixed-fps 60 -s tools/slag_run_test.gd  # Zone 2: the Slag Run autopilot (UPGRADES=max by default)
+godot --headless --path . --fixed-fps 60 -s tools/road_home_test.gd # The Road Home: Holdfast Dam to Cinder Cross, Hinge in the Tender (UPGRADES=start by default)
 godot --headless --path . --fixed-fps 60 -s tools/glass_road_test.gd  # Zone 2: the Glass Road autopilot (UPGRADES=max by default)
 godot --headless --path . --fixed-fps 60 -s tools/chrome_scar_test.gd  # Zone 2: Chrome Scar autopilot (UPGRADES=max by default, GUN=<n>)
 # The zone 2 autopilots take CAR=boilerback (with UPGRADES=start: the Boilerback as Gristle hands it over)

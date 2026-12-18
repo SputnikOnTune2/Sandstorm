@@ -45,6 +45,7 @@ Engine: **Godot 4** (decided 2026-12-03, see `docs/engine-comparison.md`). Mobil
 | Zone 2: racks | 100 XMR each on the new car, as in zone 1 (2026-12-06) |
 | Boilerback: spikes | A **Spikes** upgrade line on the new car: 1 ram plough (fitted with the car), 2 hub blades (600), 3 spiked plough (1,000) (2026-12-07, MVP for zone 2, built) |
 | Boilerback: boiler | A **Boiler** upgrade line: nitro lasts 20% longer per level, 250 / 500 / 900 (2026-12-07, MVP for zone 2, built) |
+| Zone 2: way back | **The Road Home**: Holdfast Dam → Sunrise Gate → Iron Mile → Gearjaw → Cinder Cross, one-way, **only in the Boilerback**. Hinge returns as its boss in the Tender (hunts, harpoons; nitro breaks the line). The real way back to zone 1; the prototype button stays only as a safety net (2026-12-18, built; see `docs/zone2.md` "The Road Home") |
 | Boilerback: spike drop | A third special weapon that drops spike strips behind you, ≈ 600 XMR (2026-12-07, **Later**) |
 | Zone 2: back to zone 1 | Not for now; Later, through fetch missions for materials (2026-12-06) |
 | Zone 2: difficulty | Not hard with the new car; rises over time (zone 2 Heat). The new car is affordable after one round thanks to the recycling deal, see `docs/zone2.md` "The money gap" (2026-12-06) |
@@ -217,6 +218,23 @@ Everything maxed costs about 5,600 XMR (racks: 6 × 100), which is several laps 
 **Heat (decided 2026-12-05, built):** every finished lap of the loop (arriving back in Cinder Cross) raises Heat by 1, up to 3. Per level: enemies +20% health and +10% damage, a few more enemies per road, and rewards (scrap and XMR bonus) +25%. Details and the table: `docs/endgame.md`.
 
 **Save slots (built 2026-12-06):** the game is saved in one of **3 slots**. The start menu shows each slot (town, XMR, Heat, stars, trophies, when it was last saved) with *PLAY* and *DELETE* (press twice: the first press turns it into *SURE?* for 3 s); an empty slot offers *NEW GAME*. *CONTINUE* plays the slot you played last (remembered on the device). A save from an older build (one file) becomes slot 1. Starting over in a used slot means deleting it first, so a new game never overwrites a journey by accident.
+
+**Job board (decided and built 2026-12-18, MVP+):** every town has a **JOBS** tab. The town posts up to 3 optional jobs for the roads out of it, in its trader's voice, and pays on arrival. It gives a maxed car something to chase, using roads that already exist.
+
+- **One job at a time.** TAKE JOB takes one, SWAP exchanges it for another, DROP gives it up.
+- **Where it counts:** the job only counts on its own road. A failed try keeps it (try again).
+- **Rewards:** paid when you arrive on a won road. About 80–120 XMR in zone 1, 150–250 in zone 2. They are not scaled by Heat.
+- **After a job is done:** it leaves the board. Once every job of a town is done, the board starts again.
+- **Goals:**
+  - wreck N of an enemy kind (counted by the mission);
+  - arrive under a time;
+  - arrive with a share of armour;
+  - get 3 stars;
+  - deliver N crates of a good with none broken on the way.
+- **On screen:** the job taken shows in the town's road panel, on the map's road panel, and as a line under the armour bars while driving its road (with a count, e.g. "3 / 4"). The arrival message says JOB DONE (+XMR) or "not done, try again".
+- **Jobs per town:** 3–4. Gearjaw's job ("come back with half your armour") appears from Heat 1.
+- **Targets:** set from autopilot kill counts. For example, Mission 1 has only 4 bikes at Heat 0, and the glass roads produce about 46 wasps per run.
+- **Code:** `TradeData.JOBS`, GameState `jobs_posted / take_job / _check_job`, `Mission.kills`. Test: `tools/jobs_test.gd`.
 
 ## Out of Scope (MVP)
 - Multiplayer (Later)
