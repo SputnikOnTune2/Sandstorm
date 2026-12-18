@@ -24,6 +24,8 @@ var xmr_bonus: int = 0
 ## Trophy won on this road ("" for none; "old_mother" for Gearjaw).
 var trophy: String = ""
 var result_reason: String = ""
+## Enemies wrecked on this road, by kind (script class name, e.g. "RaiderBike"): for jobs.
+var kills: Dictionary = {}
 
 var track: Track
 var car: Car
@@ -224,7 +226,7 @@ func _finish(won: bool, reason: String) -> void:
 		GameState.complete_road({
 			"scrap": scrap, "xmr_bonus": xmr_bonus, "stars": stars, "time": elapsed,
 			"car_health": car.health, "cargo": trade_cargo, "crates_lost": crates_lost,
-			"trophy": trophy,
+			"trophy": trophy, "kills": kills, "armour_share": car.health / car.max_health,
 		})
 	else:
 		# Lost: the scrap you collected is kept, so you can sell it and buy the
@@ -269,6 +271,8 @@ func _on_car_health_changed(value: float, _max_value: float) -> void:
 
 
 func _on_enemy_destroyed(enemy: Enemy) -> void:
+	var kind := String(enemy.get_script().get_global_name())
+	kills[kind] = int(kills.get(kind, 0)) + 1
 	scrap += int(round(enemy.scrap_value * heat_reward))
 	hud.scrap = scrap
 	_enemy_destroyed(enemy)

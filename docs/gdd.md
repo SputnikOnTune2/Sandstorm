@@ -218,6 +218,23 @@ Everything maxed costs about 5,600 XMR (racks: 6 × 100), which is several laps 
 
 **Save slots (built 2026-12-06):** the game is saved in one of **3 slots**. The start menu shows each slot (town, XMR, Heat, stars, trophies, when it was last saved) with *PLAY* and *DELETE* (press twice: the first press turns it into *SURE?* for 3 s); an empty slot offers *NEW GAME*. *CONTINUE* plays the slot you played last (remembered on the device). A save from an older build (one file) becomes slot 1. Starting over in a used slot means deleting it first, so a new game never overwrites a journey by accident.
 
+**Job board (decided and built 2026-12-18, MVP+):** every town has a **JOBS** tab. The town posts up to 3 optional jobs for the roads out of it, in its trader's voice, and pays on arrival. It gives a maxed car something to chase, using roads that already exist.
+
+- **One job at a time.** TAKE JOB takes one, SWAP exchanges it for another, DROP gives it up.
+- **Where it counts:** the job only counts on its own road. A failed try keeps it (try again).
+- **Rewards:** paid when you arrive on a won road. About 80–120 XMR in zone 1, 150–250 in zone 2. They are not scaled by Heat.
+- **After a job is done:** it leaves the board. Once every job of a town is done, the board starts again.
+- **Goals:**
+  - wreck N of an enemy kind (counted by the mission);
+  - arrive under a time;
+  - arrive with a share of armour;
+  - get 3 stars;
+  - deliver N crates of a good with none broken on the way.
+- **On screen:** the job taken shows in the town's road panel, on the map's road panel, and as a line under the armour bars while driving its road (with a count, e.g. "3 / 4"). The arrival message says JOB DONE (+XMR) or "not done, try again".
+- **Jobs per town:** 3–4. Gearjaw's job ("come back with half your armour") appears from Heat 1.
+- **Targets:** set from autopilot kill counts. For example, Mission 1 has only 4 bikes at Heat 0, and the glass roads produce about 46 wasps per run.
+- **Code:** `TradeData.JOBS`, GameState `jobs_posted / take_job / _check_job`, `Mission.kills`. Test: `tools/jobs_test.gd`.
+
 ## Out of Scope (MVP)
 - Multiplayer (Later)
 - Leaving the vehicle / on-foot looting (Later)

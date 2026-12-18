@@ -42,6 +42,11 @@ var _east_checks: Array[Label] = []
 var _east_verdict: Label
 var _east_button: Button
 var _east_note: Label
+## The job board (TradeData.JOBS): its tab and contents, rebuilt on every change.
+var _jobs_tab: Button
+var _jobs_scroll: ScrollContainer
+var _jobs_box: VBoxContainer
+var _road_job: Label
 var _popup: PanelContainer
 
 
@@ -190,13 +195,16 @@ func _market_panel() -> Control:
 	box.add_child(head)
 	_market_tab = _button("MARKET", func() -> void: _show_tab(0))
 	_workshop_tab = _button("WORKSHOP", func() -> void: _show_tab(1))
-	var tabs: Array[Button] = [_market_tab, _workshop_tab]
+	_jobs_tab = _button("JOBS", func() -> void: _show_tab(3))
+	var tabs: Array[Button] = [_market_tab, _workshop_tab, _jobs_tab]
 	if not GameState.side_roads_here().is_empty():
 		_east_tab = _button("EAST ROAD", func() -> void: _show_tab(2))
 		tabs.append(_east_tab)
 	for tab in tabs:
 		tab.toggle_mode = true
-		tab.custom_minimum_size = Vector2(150, 56)
+		tab.custom_minimum_size = Vector2(150 if tabs.size() < 4 else 0, 56)
+		if tabs.size() >= 4:
+			tab.add_theme_font_size_override("font_size", 19)
 		head.add_child(tab)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -277,6 +285,14 @@ func _market_panel() -> Control:
 	if _east_tab != null:
 		_east_box = _build_east_road(GameState.side_roads_here()[0])
 		box.add_child(_east_box)
+	_jobs_box = VBoxContainer.new()
+	_jobs_box.add_theme_constant_override("separation", 12)
+	_jobs_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_jobs_scroll = ScrollContainer.new()
+	_jobs_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_jobs_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_jobs_scroll.add_child(_jobs_box)
+	box.add_child(_jobs_scroll)
 	_show_tab(0)
 	return box.get_parent()
 
@@ -393,15 +409,76 @@ func _on_deal_pressed() -> void:
 	], "TO THE WORKSHOP", func() -> void: get_tree().reload_current_scene())
 
 
-## 0 market, 1 workshop, 2 the side road (east road).
+## 0 market, 1 workshop, 2 the side road (east road), 3 the job board.
 func _show_tab(tab: int) -> void:
 	_market_box.visible = tab == 0
 	_workshop_scroll.visible = tab == 1
+	_jobs_scroll.visible = tab == 3
 	_market_tab.button_pressed = tab == 0
 	_workshop_tab.button_pressed = tab == 1
+	_jobs_tab.button_pressed = tab == 3
 	if _east_tab != null:
 		_east_box.visible = tab == 2
 		_east_tab.button_pressed = tab == 2
+
+
+## The job board: the job you've taken (wherever it's from), then this town's
+## posted jobs, each with the trader's line and TAKE JOB.
+func _refresh_jobs() -> void:
+	if _jobs_box == null:
+		return
+	for c in _jobs_box.get_children():
+		c.queue_free()
+	var active := GameState.active_job
+	if active != "":
+		var j: Dictionary = TradeData.JOBS[active]
+		var card := _job_card(active, Art.NEON_CYAN)
+		var head := _label("YOUR JOB  ·  from %s" % TradeData.town_name(j["town"]), 15, Art.NEON_CYAN.lightened(0.3))
+		card.get_child(0).get_child(0).add_child(head)
+		card.get_child(0).get_child(0).move_child(head, 0)
+		var drop := _button("DROP", func() -> void: GameState.drop_job(); Sfx.play("ui_click"))
+		drop.custom_minimum_size = Vector2(130, BUTTON_H)
+		card.get_child(0).add_child(drop)
+		_jobs_box.add_child(card)
+	var posted := GameState.jobs_posted()
+	_jobs_box.add_child(_label("%s's board: one job at a time, paid when you arrive." % _town["trader"], 16, TEXT.darkened(0.15)))
+	if posted.is_empty():
+		_jobs_box.add_child(_label("No work posted here right now.", 18, TEXT.darkened(0.3)))
+	for id in posted:
+		if id == active:
+			continue
+		var card := _job_card(id, _town["accent"])
+		var take := _button("TAKE JOB" if active == "" else "SWAP", func() -> void: GameState.take_job(id); Sfx.play("ui_click"))
+		take.custom_minimum_size = Vector2(130, BUTTON_H)
+		card.get_child(0).add_child(take)
+		_jobs_box.add_child(card)
+
+
+## A job as a card: what to do, on which road, the reward and the trader's line.
+## Returns the panel; its HBox (child 0) holds the text column, then room for a button.
+func _job_card(id: String, ring: Color) -> PanelContainer:
+	var j: Dictionary = TradeData.JOBS[id]
+	var panel := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.06, 0.05, 0.75)
+	st.border_color = ring.darkened(0.2)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	st.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+	col.add_child(_label(String(j["text"]), 21, TEXT))
+	col.add_child(_label("On %s  ·  +%d XMR" % [GameState.job_road_name(id), int(j["reward"])], 16, Art.BRASS.lightened(0.25)))
+	var quote := _label("\"%s\"" % j["line"], 15, ring.lerp(TEXT, 0.5))
+	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(quote)
+	return panel
 
 
 ## Gearjaw: the story, the readiness check (what the road will test) and the button.
@@ -506,6 +583,9 @@ func _road_panel() -> Control:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(gap)
+	_road_job = _label("", 15, Art.NEON_CYAN.lightened(0.3))
+	_road_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_road_job)
 
 	if GameState.zone() == 2:
 		# Zone 2: an open map instead of the fixed loop.
@@ -545,6 +625,15 @@ func _road_panel() -> Control:
 		skip.add_theme_font_size_override("font_size", 18)
 		box.add_child(skip)
 	return box.get_parent()
+
+
+## The taken job, if any, and where it counts.
+func _road_job_text() -> String:
+	var id := GameState.active_job
+	if id == "":
+		return ""
+	var j: Dictionary = TradeData.JOBS[id]
+	return "JOB: %s (+%d XMR) on %s" % [j["text"], int(j["reward"]), GameState.job_road_name(id)]
 
 
 ## Zone 2 Heat and this round's towns (the Boilerback only; empty before it).
@@ -621,6 +710,10 @@ func _refresh() -> void:
 		_tribute_label.text = "Tribute for the Gearbreaker: 1 free crate of %s.%s" % [good, "  Make room on the car first." if full else ""]
 		_tribute_button.disabled = full
 	_refresh_east_road()
+	_refresh_jobs()
+	if _road_job != null:
+		_road_job.text = _road_job_text()
+		_road_job.visible = _road_job.text != ""
 	# Max first: a ProgressBar clamps the value to the current max (a new armour plate showed as damage).
 	_armour_bar.max_value = GameState.max_health()
 	_armour_bar.value = GameState.car_health
@@ -650,6 +743,13 @@ func _show_arrival() -> void:
 			for good in lost:
 				names.append(TradeData.GOODS[good]["name"])
 			lines.append("Crates broken on the road: %d (%s)" % [lost.size(), ", ".join(names)])
+	var job: Dictionary = a.get("job", {})
+	if not job.is_empty() and TradeData.JOBS.has(String(job["id"])):
+		var jt := String(TradeData.JOBS[job["id"]]["text"])
+		if job.get("done", false):
+			lines.append("JOB DONE: %s. +%d XMR." % [jt, int(job["reward"])])
+		else:
+			lines.append("Job not done: %s. It's still yours: try again next time." % jt)
 	if a.get("favour", false):
 		var favour_line: String = (_town.get("favour_by_road", {}) as Dictionary).get(String(a.get("road_id", "")), _town["favour"])
 		lines.append("%s: \"%s\"" % [_town["trader"], favour_line])

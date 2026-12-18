@@ -51,6 +51,11 @@ var zone2_heat: int = 0
 var round_towns: Array[String] = []
 ## The car: "old" (the zone 1 buggy) or "boilerback" (built at Rustcradle).
 var car_model: String = "old"
+## The job taken from a town's job board (TradeData.JOBS id, "" = none). One at a time.
+var active_job: String = ""
+## Jobs finished in the current cycle of their town's board (they come back once
+## every job of that town is done).
+var jobs_done: Array[String] = []
 ## The save slot being played (1..SLOTS).
 var slot: int = 1
 
@@ -158,6 +163,8 @@ func new_game(save := true) -> void:
 	zone2_heat = 0
 	round_towns = []
 	car_model = "old"
+	active_job = ""
+	jobs_done = []
 	selected_road = ""
 	map_origin = ""
 	last_arrival = {}
@@ -174,6 +181,7 @@ func save_game() -> void:
 	var data := {
 		"version": 1, "xmr": xmr, "scrap": scrap, "cargo": cargo, "cargo_slots": cargo_slots,
 		"town": town, "car_health": car_health, "upgrades": upgrades, "owned_specials": owned_specials, "equipped_special": equipped_special, "best_stars": best_stars, "heat": heat, "trophies": trophies, "tribute_ready": tribute_ready, "favours": favours, "last_arrival": last_arrival, "car_model": car_model, "zone2_heat": zone2_heat, "round_towns": round_towns,
+		"active_job": active_job, "jobs_done": jobs_done,
 		"saved_at": int(Time.get_unix_time_from_system()),
 	}
 	var f := FileAccess.open(save_path(), FileAccess.WRITE)
@@ -230,6 +238,13 @@ func load_game() -> bool:
 	favours = []
 	for t in data.get("favours", []):
 		favours.append(String(t))
+	active_job = String(data.get("active_job", ""))
+	if not TradeData.JOBS.has(active_job):
+		active_job = ""
+	jobs_done = []
+	for id in data.get("jobs_done", []):
+		if TradeData.JOBS.has(String(id)) and not jobs_done.has(String(id)):
+			jobs_done.append(String(id))
 	selected_road = ""
 	map_origin = ""
 	last_arrival = data.get("last_arrival", {})
@@ -514,6 +529,12 @@ func current_road() -> Dictionary:
 	return TradeData.ROADS[town]
 
 
+## The key of the road being driven: best stars and jobs are kept per key (the
+## town id for a loop road, the side road's id, a map road key per direction).
+func current_road_key() -> String:
+	return String(current_road().get("key", selected_road if selected_road != "" else town))
+
+
 ## The zone the player is in (1 or 2).
 func zone() -> int:
 	return TradeData.zone_of(town)
@@ -633,7 +654,7 @@ static func break_crates(goods: Dictionary, count: int) -> Array[String]:
 func complete_road(result: Dictionary) -> void:
 	var road := current_road()
 	var from := town
-	var road_key: String = road.get("key", selected_road if selected_road != "" else from)   # best stars per road (and direction)
+	var road_key := current_road_key()   # best stars per road (and direction)
 	scrap += int(result.get("scrap", 0))
 	xmr += int(result.get("xmr_bonus", 0))
 	car_health = clampf(float(result.get("car_health", car_health)), 1.0, max_health())
@@ -649,6 +670,7 @@ func complete_road(result: Dictionary) -> void:
 	selected_road = ""
 	map_origin = ""
 	town = road["to"]
+	var job := _check_job(road_key, result)
 	var favour := _arrive_favour()
 	last_arrival = {
 		"road": road["name"], "road_id": road_id, "from": from, "scrap": int(result.get("scrap", 0)),
@@ -659,8 +681,132 @@ func complete_road(result: Dictionary) -> void:
 		"trophy": trophy if new_trophy else "",
 		"favour": favour,
 		"tribute": _arrive_tribute(),
+		"job": job,
 	}
 	_changed()
+
+
+# --- Job board ------------------------------------------------------------------
+# Each town posts jobs for the roads out of it (TradeData.JOBS): optional goals
+# on a road you drive anyway, paid on arrival. Take one at a time; it counts the
+# next time you win its road, and stays taken (try again) until it's done or dropped.
+
+## How many jobs a town's board shows at once.
+const JOBS_POSTED := 3
+
+
+## The jobs on a town's board: the first JOBS_POSTED of its jobs that aren't done
+## in this cycle and whose road can be driven from here now.
+func jobs_posted(town_id: String = town) -> Array[String]:
+	var open: Array[String] = []
+	var all_done := true
+	for id in TradeData.JOBS:
+		var j: Dictionary = TradeData.JOBS[id]
+		if j["town"] != town_id or not job_road_open(id):
+			continue
+		if not jobs_done.has(id):
+			all_done = false
+			if open.size() < JOBS_POSTED:
+				open.append(id)
+	if all_done and _clear_done_jobs(town_id):   # every job here done: the board fills up again
+		return jobs_posted(town_id)
+	return open
+
+
+## Forgets this town's finished jobs; false if there were none.
+func _clear_done_jobs(town_id: String) -> bool:
+	var before := jobs_done.size()
+	jobs_done.assign(jobs_done.filter(func(id: String) -> bool: return TradeData.JOBS[id]["town"] != town_id))
+	return jobs_done.size() != before
+
+
+## Can the job's road be driven from its town now?
+func job_road_open(id: String) -> bool:
+	var j: Dictionary = TradeData.JOBS[id]
+	var road: String = j["road"]
+	var from: String = j["town"]
+	if TradeData.ROADS.has(road):
+		return road == from
+	if TradeData.SIDE_ROADS.has(road):
+		return side_road_unlocked(road) and (TradeData.SIDE_ROADS[road]["from"] as Array).has(from)
+	for map_id in TradeData.MAP_ROADS:
+		if TradeData.map_road_key(map_id, from) == road and TradeData.map_roads_from(from).has(map_id):
+			return TradeData.map_road_built(map_id, from)
+	return false
+
+
+## The name of the road a job is on, as driven from its town.
+func job_road_name(id: String) -> String:
+	var j: Dictionary = TradeData.JOBS[id]
+	var road: String = j["road"]
+	if TradeData.ROADS.has(road):
+		return String(TradeData.ROADS[road]["name"]).get_slice(": ", 1)
+	if TradeData.SIDE_ROADS.has(road):
+		return String(TradeData.SIDE_ROADS[road]["name"]).get_slice(": ", 1)
+	var map_id := road.trim_suffix("_back")
+	if TradeData.MAP_ROADS.has(map_id):
+		return String(TradeData.map_road_info(map_id, j["town"])["name"])
+	return road
+
+
+func take_job(id: String) -> void:
+	if TradeData.JOBS.has(id):
+		active_job = id
+		_changed()
+
+
+func drop_job() -> void:
+	active_job = ""
+	_changed()
+
+
+## Is the active job for the road being driven? (The mission HUD shows it then.)
+func job_on_road(road_key: String) -> bool:
+	return active_job != "" and TradeData.JOBS[active_job]["road"] == road_key
+
+
+## Progress of the active job's count during a road ("3 / 6"), or "".
+func job_progress(kills: Dictionary) -> String:
+	if active_job == "":
+		return ""
+	var goal: Dictionary = TradeData.JOBS[active_job]["goal"]
+	if goal.has("kills"):
+		return "%d / %d" % [mini(int(kills.get(goal["kills"], 0)), int(goal["count"])), int(goal["count"])]
+	return ""
+
+
+## On a won road: is the active job for it, and was it done? Pays the reward.
+## Returns {} if the job wasn't for this road, else {id, done, reward}.
+func _check_job(road_key: String, result: Dictionary) -> Dictionary:
+	if not job_on_road(road_key):
+		return {}
+	var id := active_job
+	var done := job_goal_met(TradeData.JOBS[id]["goal"], result)
+	var reward := int(TradeData.JOBS[id]["reward"])
+	if done:
+		xmr += reward
+		active_job = ""
+		if not jobs_done.has(id):
+			jobs_done.append(id)
+	return {"id": id, "done": done, "reward": reward}
+
+
+## A job's goal against a won road's result (Mission._finish's complete_road
+## data: kills, time, armour, stars, cargo, crates_lost).
+static func job_goal_met(goal: Dictionary, result: Dictionary) -> bool:
+	if goal.has("kills"):
+		var kills: Dictionary = result.get("kills", {})
+		return int(kills.get(goal["kills"], 0)) >= int(goal["count"])
+	if goal.has("under"):
+		return float(result.get("time", 1e9)) < float(goal["under"])
+	if goal.has("armour"):
+		return float(result.get("armour_share", 0.0)) >= float(goal["armour"])
+	if goal.has("stars"):
+		return int(result.get("stars", 0)) >= int(goal["stars"])
+	if goal.has("deliver"):   # N crates of a good arrive, and not one crate broke on the way
+		var cargo_after: Dictionary = result.get("cargo", {})
+		return int(cargo_after.get(goal["deliver"], 0)) >= int(goal["count"]) and (result.get("crates_lost", []) as Array).is_empty()
+	return false
 
 
 ## A lost road: keep the scrap collected on it (the town and cargo stay as they were).

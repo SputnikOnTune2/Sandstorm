@@ -19,6 +19,7 @@ var _tests: Label
 var _desc: Label
 var _stars: Label
 var _warn: Label
+var _job: Label
 var _drive: Button
 
 
@@ -114,6 +115,9 @@ func _build() -> void:
 	_warn = _label("", 15, Art.NEON_MAGENTA.lightened(0.3))
 	_warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_warn)
+	_job = _label("", 16, Art.NEON_CYAN.lightened(0.3))
+	_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_job)
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(fill)
@@ -197,6 +201,11 @@ func _select(id: String) -> void:
 		_warn.text = ""
 	_drive.disabled = not built
 	_drive.text = "DRIVE" if built else "NOT BUILT YET"
+	# The job taken on the town's board, if it's for this road.
+	_job.text = ""
+	if GameState.job_on_road(TradeData.map_road_key(id, _here)):
+		var j: Dictionary = TradeData.JOBS[GameState.active_job]
+		_job.text = "YOUR JOB here: %s (+%d XMR)" % [j["text"], int(j["reward"])]
 
 
 func _drive_selected() -> void:
