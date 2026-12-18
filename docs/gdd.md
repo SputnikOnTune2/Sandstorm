@@ -45,6 +45,7 @@ Engine: **Godot 4** (decided 2026-12-03, see `docs/engine-comparison.md`). Mobil
 | Zone 2: racks | 100 XMR each on the new car, as in zone 1 (2026-12-06) |
 | Boilerback: spikes | A **Spikes** upgrade line on the new car: 1 ram plough (fitted with the car), 2 hub blades (600), 3 spiked plough (1,000) (2026-12-07, MVP for zone 2, built) |
 | Boilerback: boiler | A **Boiler** upgrade line: nitro lasts 20% longer per level, 250 / 500 / 900 (2026-12-07, MVP for zone 2, built) |
+| Zone 2: way back | **The Road Home**: Holdfast Dam → Sunrise Gate → Iron Mile → Gearjaw → Cinder Cross, one-way, **only in the Boilerback**. Hinge returns as its boss in the Tender (hunts, harpoons; nitro breaks the line). The real way back to zone 1; the prototype button stays only as a safety net (2026-12-18, built; see `docs/zone2.md` "The Road Home") |
 | Boilerback: spike drop | A third special weapon that drops spike strips behind you, ≈ 600 XMR (2026-12-07, **Later**) |
 | Zone 2: back to zone 1 | Not for now; Later, through fetch missions for materials (2026-12-06) |
 | Zone 2: difficulty | Not hard with the new car; rises over time (zone 2 Heat). The new car is affordable after one round thanks to the recycling deal, see `docs/zone2.md` "The money gap" (2026-12-06) |

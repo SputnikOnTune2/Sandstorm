@@ -526,7 +526,7 @@ func _build_east_road(road_id: String) -> VBoxContainer:
 		through.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		through.add_theme_font_size_override("font_size", 22)
 		buttons.add_child(through)
-		var warn := _label("Past the Sunrise Gate lies an open map of new towns. No road leads back yet. Zone 1 goods only fetch normal prices out there.", 15, Art.NEON_MAGENTA.lightened(0.3))
+		var warn := _label("Past the Sunrise Gate lies an open map of new towns. The only way back is the Road Home from Holdfast Dam, and Hinge watches it: you need the Boilerback for that. Zone 1 goods only fetch normal prices out there.", 15, Art.NEON_MAGENTA.lightened(0.3))
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		w.add_child(warn)
 	return w
@@ -753,6 +753,8 @@ func _show_arrival() -> void:
 	if a.get("favour", false):
 		var favour_line: String = (_town.get("favour_by_road", {}) as Dictionary).get(String(a.get("road_id", "")), _town["favour"])
 		lines.append("%s: \"%s\"" % [_town["trader"], favour_line])
+	if String(a.get("road_id", "")) == "road_home":
+		lines.append("%s: \"Back from past the gate! With Hinge on your tail, I hear. That man never could let go of an engine, love.\"" % _town["trader"])
 	if String(a.get("trophy", "")) == "old_mother":
 		lines.append("You broke Gearjaw! Old Mother's skull is bolted to your bonnet.")
 	if a.get("tribute", false) and a.get("favour", false):

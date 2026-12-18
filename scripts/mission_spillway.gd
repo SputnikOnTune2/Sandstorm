@@ -339,10 +339,16 @@ func _build_dam() -> void:
 
 ## Holdfast Dam's wall across the end of `track` (shared with the Smelter's Grudge).
 static func build_holdfast_dam(parent: Node3D, track: Track) -> void:
+	build_holdfast_dam_at(parent, track.transform_at(track.length, 0.0, 0.0))
+
+
+## The dam's wall facing the road at `xf` (the wall stands 6 m ahead of it;
+## shared with the Road Home, which starts at the dam).
+static func build_holdfast_dam_at(parent: Node3D, xf: Transform3D) -> void:
 	var dam := StaticBody3D.new()
 	dam.name = "HoldfastDam"
 	parent.add_child(dam)
-	dam.global_transform = track.transform_at(track.length, 0.0, 0.0)
+	dam.global_transform = xf
 	var concrete := Art.mat(Color("9a968c"), 0.95)
 	var brass := Art.mat(Art.BRASS, 0.4, 0.7)
 	var wall_size := Vector3(Track.WIDTH + 160.0, 42.0, 8.0)

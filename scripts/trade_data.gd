@@ -199,6 +199,9 @@ const JOBS := {
 	"hd_buggies": {"town": "holdfast_dam", "road": "slag_run", "reward": 150,
 		"text": "Wreck 5 clan buggies", "goal": {"kills": "ClanBuggy", "count": 5},
 		"line": "Clan buggies keep raiding our scrap carts. Remind them who fixed the river."},
+	"hd_tender": {"town": "holdfast_dam", "road": "road_home", "reward": 300,
+		"text": "Wreck Hinge's Tender", "goal": {"kills": "HingeRig", "count": 1},
+		"line": "Hinge's men stripped our sluice fittings to build that rig. Bring it down and we'll call it even."},
 	# Lumen Vault: Liaison Oriel.
 	"lv_fast": {"town": "lumen_vault", "road": "glass_road_back", "reward": 180,
 		"text": "Outrun the lockdown in under 0:55", "goal": {"under": 55.0},
@@ -235,11 +238,14 @@ const MAP_NODES := {
 	"holdfast_dam": {"name": "Holdfast Dam", "pos": Vector2(0.58, 0.2)},
 	"rustcradle": {"name": "Rustcradle", "pos": Vector2(0.3, 0.8)},
 	"lumen_vault": {"name": "Lumen Vault", "pos": Vector2(0.86, 0.78)},
+	# Zone 1, west of the Sunrise Gate's wall (the Road Home ends there).
+	"cinder_cross": {"name": "Cinder Cross", "pos": Vector2(0.0, 0.62)},
 }
 ## Roads between the pins. Drivable both ways unless "one_way" (from -> to only).
 ## A road with no scene isn't built yet; "built_one_way": only from -> to is built
 ## so far (the way back is drawn, but not drivable yet). "back": the return
 ## road's own mission (name, scene, tests, desc), driven to -> from.
+## "needs": "boilerback": only open in the Boilerback (GameState.map_road_open).
 const MAP_ROADS := {
 	"spillway": {
 		"from": "sunrise_gate", "to": "holdfast_dam", "one_way": true,
@@ -272,6 +278,11 @@ const MAP_ROADS := {
 			"name": "The Smelter's Grudge", "scene": "res://scenes/mission_slag_run_back.tscn", "tests": "Armour",
 			"desc": "Rustcradle back to Holdfast, through the foundry and the slag field. The Smelter wants its rematch: it starts behind you, hunts you down and lobs slag onto your line. Stay ahead to the dam.",
 		},
+	},
+	"road_home": {
+		"from": "holdfast_dam", "to": "cinder_cross", "one_way": true, "needs": "boilerback",
+		"name": "The Road Home", "scene": "res://scenes/mission_road_home.tscn", "tests": "Nitro",
+		"desc": "Back through the Sunrise Gate and along the Iron Mile to Gearjaw. Hinge survived: he hunts you in the Tender for Old Mother's boiler. His harpoon reels you in; nitro breaks the line.",
 	},
 }
 

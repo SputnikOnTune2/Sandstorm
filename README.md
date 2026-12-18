@@ -40,6 +40,7 @@ godot --headless --path . --fixed-fps 60 -s tools/storm_test.gd     # Mission 3 
 godot --headless --path . --fixed-fps 60 -s tools/gearjaw_test.gd   # Mission 4 autopilot (UPGRADES=max SPECIAL=rockets)
 godot --headless --path . --fixed-fps 60 -s tools/spillway_test.gd  # Zone 2: the Spillway autopilot (UPGRADES=max by default)
 godot --headless --path . --fixed-fps 60 -s tools/slag_run_test.gd  # Zone 2: the Slag Run autopilot (UPGRADES=max by default)
+godot --headless --path . --fixed-fps 60 -s tools/road_home_test.gd # The Road Home: Holdfast Dam to Cinder Cross, Hinge in the Tender (UPGRADES=start by default)
 godot --headless --path . --fixed-fps 60 -s tools/glass_road_test.gd  # Zone 2: the Glass Road autopilot (UPGRADES=max by default)
 godot --headless --path . --fixed-fps 60 -s tools/chrome_scar_test.gd  # Zone 2: Chrome Scar autopilot (UPGRADES=max by default, GUN=<n>)
 # The zone 2 autopilots take CAR=boilerback (with UPGRADES=start: the Boilerback as Gristle hands it over)

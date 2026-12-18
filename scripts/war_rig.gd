@@ -33,6 +33,8 @@ const BLOCK_REST := 3.5
 const HUNT_SPEED := 40.0
 ## Added to HUNT_SPEED (zone 2 Heat's pace, set by the mission).
 var hunt_bonus: float = 0.0
+## False: it never tips slag (Hinge's Tender, a subclass).
+var drops_slag: bool = true
 const ALONGSIDE := 4.0          ## Within this many metres it matches your speed.
 const RECOVER_SLOWDOWN := 5.0
 ## Far behind: extra m/s per metre past CATCHUP_GAP (up to CATCHUP_MAX over
@@ -262,7 +264,7 @@ func _fight(delta: float, edge: float) -> void:
 				_swing_side = signf(side_gap)
 				swing_warned.emit()
 				Sfx.play("charge_beep", global_position, 0.0, 0.5)
-			elif _slag_timer <= 0.0 and gap > 10.0 and gap < 45.0:
+			elif drops_slag and _slag_timer <= 0.0 and gap > 10.0 and gap < 45.0:
 				_slag_timer = randf_range(4.5, 6.5)
 				slag_dropped.emit(progress - HALF_LENGTH - 3.0, lane)
 				Sfx.play("charge_drop", global_position, 0.0, 0.6)

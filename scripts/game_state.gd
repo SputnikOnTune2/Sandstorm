@@ -551,6 +551,19 @@ func zone2_open() -> bool:
 	return has_trophy(TradeData.SAVIOUR_TROPHY)
 
 
+## A map road can be driven from `from` now: it's built that way, and the car
+## it needs ("needs": "boilerback", the Road Home) is the one you have.
+func map_road_open(id: String, from: String) -> bool:
+	return TradeData.map_road_built(id, from) and map_road_lock(id) == ""
+
+
+## Why a built map road is still shut ("" if it isn't).
+func map_road_lock(id: String) -> String:
+	if String(TradeData.MAP_ROADS[id].get("needs", "")) == "boilerback" and not is_boilerback():
+		return "Hinge is alive and waits past the Sunrise Gate. Only the Boilerback outruns him: get it from Gristle first."
+	return ""
+
+
 ## Choose a map road to drive next (from the map screen).
 func select_map_road(id: String, from: String) -> void:
 	selected_road = id
@@ -731,7 +744,7 @@ func job_road_open(id: String) -> bool:
 		return side_road_unlocked(road) and (TradeData.SIDE_ROADS[road]["from"] as Array).has(from)
 	for map_id in TradeData.MAP_ROADS:
 		if TradeData.map_road_key(map_id, from) == road and TradeData.map_roads_from(from).has(map_id):
-			return TradeData.map_road_built(map_id, from)
+			return map_road_open(map_id, from)
 	return false
 
 
