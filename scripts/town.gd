@@ -429,6 +429,7 @@ func _refresh_jobs() -> void:
 		return
 	for c in _jobs_box.get_children():
 		c.queue_free()
+	_add_active_order()
 	var active := GameState.active_job
 	if active != "":
 		var j: Dictionary = TradeData.JOBS[active]
@@ -452,6 +453,84 @@ func _refresh_jobs() -> void:
 		take.custom_minimum_size = Vector2(130, BUTTON_H)
 		card.get_child(0).add_child(take)
 		_jobs_box.add_child(card)
+	_add_posted_orders()
+
+
+## The order from the west you've taken, at the top of the JOBS tab in every town
+## (with HAND OVER where it can be handed over).
+func _add_active_order() -> void:
+	var active := GameState.active_order
+	if active != "":
+		var o: Dictionary = TradeData.ORDERS[active]
+		var card := _order_card(active, Art.NEON_MAGENTA)
+		var col := card.get_child(0).get_child(0)
+		var top := _label("YOUR ORDER  ·  for %s in %s" % [TradeData.TOWNS[o["town"]]["trader"], TradeData.town_name(o["town"])], 15, Art.NEON_MAGENTA.lightened(0.3))
+		col.add_child(top)
+		col.move_child(top, 0)
+		var buttons := VBoxContainer.new()
+		card.get_child(0).add_child(buttons)
+		if GameState.can_deliver_order():
+			var hand := _button("HAND OVER", func() -> void:
+				var done := GameState.deliver_order()
+				if not done.is_empty():
+					Sfx.play("ui_buy"))
+			hand.custom_minimum_size = Vector2(150, BUTTON_H)
+			buttons.add_child(hand)
+		var drop := _button("DROP", func() -> void: GameState.drop_order(); Sfx.play("ui_click"))
+		drop.custom_minimum_size = Vector2(150, BUTTON_H)
+		buttons.add_child(drop)
+		_jobs_box.add_child(card)
+
+
+## Orders from the west a zone 2 town posts (in the Boilerback only), under its jobs.
+func _add_posted_orders() -> void:
+	if GameState.zone() != 2:
+		return
+	var active := GameState.active_order
+	_jobs_box.add_child(_label("ORDERS FROM THE WEST", 20, Art.BRASS.lightened(0.2)))
+	if not GameState.is_boilerback():
+		var note := _label("%s has work for whoever can drive the Road Home, and Hinge watches it. Come back in the Boilerback." % _town["trader"], 16, TEXT.darkened(0.2))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_jobs_box.add_child(note)
+		return
+	_jobs_box.add_child(_label("Goods from zone 1, brought back over the Road Home. One order at a time.", 16, TEXT.darkened(0.15)))
+	for id in GameState.orders_posted():
+		if id == active:
+			continue
+		var card := _order_card(id, _town["accent"])
+		var take := _button("TAKE ORDER" if active == "" else "SWAP", func() -> void: GameState.take_order(id); Sfx.play("ui_click"))
+		take.custom_minimum_size = Vector2(150, BUTTON_H)
+		card.get_child(0).add_child(take)
+		_jobs_box.add_child(card)
+
+
+## An order as a card: the crates wanted, where they're cheapest, how many are
+## aboard, the reward and the trader's line. Like _job_card.
+func _order_card(id: String, ring: Color) -> PanelContainer:
+	var o: Dictionary = TradeData.ORDERS[id]
+	var panel := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.06, 0.05, 0.75)
+	st.border_color = ring.darkened(0.2)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(4)
+	st.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+	var good: String = o["good"]
+	var good_name := String(TradeData.GOODS[good]["name"])
+	col.add_child(_label("Bring %d crates of %s to %s" % [int(o["count"]), good_name.to_lower(), TradeData.town_name(o["town"])], 21, TEXT))
+	col.add_child(_label("Cheapest in %s  ·  aboard %d / %d  ·  +%d XMR" % [TradeData.town_name(TradeData.maker_of(good)), mini(GameState.crates_of(good), int(o["count"])), int(o["count"]), int(o["reward"])], 16, Art.BRASS.lightened(0.25)))
+	var quote := _label("\"%s\"" % o["line"], 15, ring.lerp(TEXT, 0.5))
+	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(quote)
+	return panel
 
 
 ## A job as a card: what to do, on which road, the reward and the trader's line.
@@ -629,11 +708,16 @@ func _road_panel() -> Control:
 
 ## The taken job, if any, and where it counts.
 func _road_job_text() -> String:
+	var lines: Array[String] = []
 	var id := GameState.active_job
-	if id == "":
-		return ""
-	var j: Dictionary = TradeData.JOBS[id]
-	return "JOB: %s (+%d XMR) on %s" % [j["text"], int(j["reward"]), GameState.job_road_name(id)]
+	if id != "":
+		var j: Dictionary = TradeData.JOBS[id]
+		lines.append("JOB: %s (+%d XMR) on %s" % [j["text"], int(j["reward"]), GameState.job_road_name(id)])
+	var oid := GameState.active_order
+	if oid != "":
+		var o: Dictionary = TradeData.ORDERS[oid]
+		lines.append("ORDER: %d %s for %s (%d aboard)" % [int(o["count"]), String(TradeData.GOODS[o["good"]]["name"]).to_lower(), TradeData.town_name(o["town"]), GameState.crates_of(o["good"])])
+	return "\n".join(lines)
 
 
 ## Zone 2 Heat and this round's towns (the Boilerback only; empty before it).
@@ -750,6 +834,12 @@ func _show_arrival() -> void:
 			lines.append("JOB DONE: %s. +%d XMR." % [jt, int(job["reward"])])
 		else:
 			lines.append("Job not done: %s. It's still yours: try again next time." % jt)
+	var order: Dictionary = a.get("order", {})
+	if not order.is_empty() and TradeData.ORDERS.has(String(order["id"])):
+		var o: Dictionary = TradeData.ORDERS[order["id"]]
+		lines.append("ORDER DELIVERED: %d crates of %s for %s. +%d XMR." % [int(o["count"]), String(TradeData.GOODS[o["good"]]["name"]).to_lower(), _town["trader"], int(order["reward"])])
+	elif GameState.active_order != "" and TradeData.ORDERS[GameState.active_order]["town"] == GameState.town:
+		lines.append("%s's order needs more crates of %s than you brought." % [_town["trader"], String(TradeData.GOODS[TradeData.ORDERS[GameState.active_order]["good"]]["name"]).to_lower()])
 	if a.get("favour", false):
 		var favour_line: String = (_town.get("favour_by_road", {}) as Dictionary).get(String(a.get("road_id", "")), _town["favour"])
 		lines.append("%s: \"%s\"" % [_town["trader"], favour_line])

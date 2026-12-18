@@ -56,6 +56,11 @@ var active_job: String = ""
 ## Jobs finished in the current cycle of their town's board (they come back once
 ## every job of that town is done).
 var jobs_done: Array[String] = []
+## The order from the west taken in a zone 2 town (TradeData.ORDERS id, "" = none).
+## One at a time, besides the road job.
+var active_order: String = ""
+## Orders delivered in the current cycle of their town's board.
+var orders_done: Array[String] = []
 ## The save slot being played (1..SLOTS).
 var slot: int = 1
 
@@ -165,6 +170,8 @@ func new_game(save := true) -> void:
 	car_model = "old"
 	active_job = ""
 	jobs_done = []
+	active_order = ""
+	orders_done = []
 	selected_road = ""
 	map_origin = ""
 	last_arrival = {}
@@ -182,6 +189,7 @@ func save_game() -> void:
 		"version": 1, "xmr": xmr, "scrap": scrap, "cargo": cargo, "cargo_slots": cargo_slots,
 		"town": town, "car_health": car_health, "upgrades": upgrades, "owned_specials": owned_specials, "equipped_special": equipped_special, "best_stars": best_stars, "heat": heat, "trophies": trophies, "tribute_ready": tribute_ready, "favours": favours, "last_arrival": last_arrival, "car_model": car_model, "zone2_heat": zone2_heat, "round_towns": round_towns,
 		"active_job": active_job, "jobs_done": jobs_done,
+		"active_order": active_order, "orders_done": orders_done,
 		"saved_at": int(Time.get_unix_time_from_system()),
 	}
 	var f := FileAccess.open(save_path(), FileAccess.WRITE)
@@ -245,6 +253,13 @@ func load_game() -> bool:
 	for id in data.get("jobs_done", []):
 		if TradeData.JOBS.has(String(id)) and not jobs_done.has(String(id)):
 			jobs_done.append(String(id))
+	active_order = String(data.get("active_order", ""))
+	if not TradeData.ORDERS.has(active_order):
+		active_order = ""
+	orders_done = []
+	for id in data.get("orders_done", []):
+		if TradeData.ORDERS.has(String(id)) and not orders_done.has(String(id)):
+			orders_done.append(String(id))
 	selected_road = ""
 	map_origin = ""
 	last_arrival = data.get("last_arrival", {})
@@ -684,6 +699,7 @@ func complete_road(result: Dictionary) -> void:
 	map_origin = ""
 	town = road["to"]
 	var job := _check_job(road_key, result)
+	var order := _deliver_order()
 	var favour := _arrive_favour()
 	last_arrival = {
 		"road": road["name"], "road_id": road_id, "from": from, "scrap": int(result.get("scrap", 0)),
@@ -695,6 +711,7 @@ func complete_road(result: Dictionary) -> void:
 		"favour": favour,
 		"tribute": _arrive_tribute(),
 		"job": job,
+		"order": order,
 	}
 	_changed()
 
@@ -802,6 +819,81 @@ func _check_job(road_key: String, result: Dictionary) -> Dictionary:
 		if not jobs_done.has(id):
 			jobs_done.append(id)
 	return {"id": id, "done": done, "reward": reward}
+
+
+# --- Orders from the west -------------------------------------------------------
+# Zone 2 towns order goods only zone 1 makes (TradeData.ORDERS). One order at a
+# time, besides the road job. Only in the Boilerback (the Road Home is the way
+# back west). Handed over when you arrive in its town with the crates.
+
+## How many orders a zone 2 town shows at once.
+const ORDERS_POSTED := 2
+
+
+## The orders on a town's board: none in zone 1 or in the old car; otherwise its
+## first ORDERS_POSTED not delivered in this cycle (all delivered: they're back).
+func orders_posted(town_id: String = town) -> Array[String]:
+	var open: Array[String] = []
+	if not is_boilerback() or TradeData.zone_of(town_id) != 2:
+		return open
+	var all_done := true
+	for id in TradeData.ORDERS:
+		if TradeData.ORDERS[id]["town"] != town_id:
+			continue
+		if not orders_done.has(id):
+			all_done = false
+			if open.size() < ORDERS_POSTED:
+				open.append(id)
+	if all_done:
+		var before := orders_done.size()
+		orders_done.assign(orders_done.filter(func(id: String) -> bool: return TradeData.ORDERS[id]["town"] != town_id))
+		if orders_done.size() != before:
+			return orders_posted(town_id)
+	return open
+
+
+func take_order(id: String) -> void:
+	if TradeData.ORDERS.has(id):
+		active_order = id
+		_changed()
+
+
+func drop_order() -> void:
+	active_order = ""
+	_changed()
+
+
+## Can the active order be handed over here, now?
+func can_deliver_order() -> bool:
+	if active_order == "":
+		return false
+	var o: Dictionary = TradeData.ORDERS[active_order]
+	return town == String(o["town"]) and crates_of(o["good"]) >= int(o["count"])
+
+
+## Hand the order's crates over and get paid. Returns {id, reward}, or {} if it can't.
+func deliver_order() -> Dictionary:
+	var result := _deliver_order()
+	if not result.is_empty():
+		_changed()
+	return result
+
+
+func _deliver_order() -> Dictionary:
+	if not can_deliver_order():
+		return {}
+	var id := active_order
+	var o: Dictionary = TradeData.ORDERS[id]
+	var good: String = o["good"]
+	cargo[good] = crates_of(good) - int(o["count"])
+	if int(cargo[good]) <= 0:
+		cargo.erase(good)
+	var reward := int(o["reward"])
+	xmr += reward
+	active_order = ""
+	if not orders_done.has(id):
+		orders_done.append(id)
+	return {"id": id, "reward": reward}
 
 
 ## A job's goal against a won road's result (Mission._finish's complete_road
