@@ -35,7 +35,7 @@ _Started 2026-12-06, refined 2026-12-06 (plan only, nothing built). Tag: **Later
 ### Getting there
 Win Gearjaw → the Sunrise Gate opens. Proposal: from then on the EAST ROAD tab in Cinder Cross takes you **through** Gearjaw to zone 2 (until zone 2 is built, back to Cinder Cross as now). It's one-way for now (decided): no road back yet.
 
-**Later: back to zone 1 for a reason (decided as the direction).** Fetch missions: a zone 2 town needs something only zone 1 has, e.g. Holdfast Dam needs Covenant brass fittings from Sump City for a tier-2 upgrade, or Lumen Vault wants glowchips reflashed in Static Mile. The road back opens for that job, and zone 1 keeps its own Heat.
+**Later: back to zone 1 for a reason (decided as the direction).** Fetch missions: a zone 2 town needs something only zone 1 has, e.g. Holdfast Dam needs Covenant brass fittings from Sump City for a tier-2 upgrade, or Lumen Vault wants glowchips reflashed in Static Mile. The road back opens for that job, and zone 1 keeps its own Heat. **Built 2026-12-18** as the Road Home plus "Orders from the west" (below), paid in XMR (no upgrade unlocks).
 
 ### The map (open)
 A 2D map screen instead of the fixed loop: towns are pins, roads are lines, tap a road to drive it. Each road is a mission track, drivable in **both directions** (the same track driven backwards, with its own enemies per direction).
@@ -422,4 +422,28 @@ Balance (autopilot `tools/road_home_test.gd`):
 
 Wrecking the Tender is a bonus for a driver who lets Hinge come alongside on purpose: the auto-gun only shoots ahead.
 
-Still open: fetch jobs that send you back to zone 1 for goods (the zone 2 towns asking for zone 1 goods), and what Hinge does next.
+Still open: what Hinge does next. (Fetch jobs: built, see "Orders from the west".)
+
+## Orders from the west (built 2026-12-18)
+
+The "back to zone 1 for a reason" direction, built on the job boards: the zone 2 towns order goods only zone 1 makes, and you fetch them over the Road Home.
+
+| | |
+|---|---|
+| Where | The **JOBS** tab of each zone 2 town, under its road jobs: **ORDERS FROM THE WEST**, 2 posted at a time |
+| Who | Only in the **Boilerback** (the Road Home is the way west). In the old car the trader says to come back in it |
+| One at a time | One order, besides the one road job. TAKE ORDER, SWAP, DROP. It stays taken until handed over or dropped |
+| Handing over | **Automatically on arrival** in the order's town with enough crates aboard (the arrival message says ORDER DELIVERED), or with **HAND OVER** on the JOBS tab. Too few crates: nothing is taken and the order stays |
+| Showing | Your order sits at the top of the JOBS tab **in every town** (with where the good is cheapest and how many crates are aboard) and in the road panel |
+| Board | Delivered orders leave the board; once all of a town's are delivered, they come back |
+
+| Order | Town | Crates | Reward |
+|---|---|---|---|
+| Sump City's sealed water | Holdfast Dam (Pell) | 4 water | 420 |
+| Ma Tallow's jerky for the sluice crews | Holdfast Dam | 4 jerky | 320 |
+| The board's chips from Static Mile | Lumen Vault (Oriel) | 4 glowchips | 520 |
+| Clean water for the coolant plant | Lumen Vault | 3 water | 380 |
+| Cactus jerky for the clans | Rustcradle (Gristle) | 4 jerky | 320 |
+| Static Mile chips for the welding rigs | Rustcradle | 3 glowchips | 460 |
+
+The crates cost 45–100 XMR where they're made, and sell for at most twice that in zone 1. An order pays 3–5 times as much, on top of the roads driven, for a trip of about four roads: the Road Home, a zone 1 road to the right town, Gearjaw's EAST ROAD through the Sunrise Gate and the Spillway. The towns past Holdfast need one zone 2 road more. Not scaled by Heat.
