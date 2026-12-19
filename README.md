@@ -32,6 +32,7 @@ godot --headless --path . -s tools/save_slots_test.gd               # save slots
 godot --headless --path . -s tools/graphics_test.gd                 # graphics levels: applied, saved, menu button
 godot --headless --path . --fixed-fps 60 -s tools/pause_test.gd     # pause menu in a mission road
 godot --headless --path . -s tools/jobs_test.gd                     # job boards: posting, paying, saving, JOBS tab
+godot --headless --path . -s tools/orders_test.gd                   # orders from the west: posting, a fetch trip, handing over, JOBS tab
 godot --headless --path . -s tools/camera_wall_test.gd             # camera behind the buildings: see-through around the car
 godot --headless --path . -s tools/town_test.gd                     # town screen buttons (armour bar, cargo racks, special weapons)
 godot --headless --path . --fixed-fps 60 -s tools/mission_test.gd   # Mission 1 autopilot

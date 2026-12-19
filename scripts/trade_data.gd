@@ -230,6 +230,29 @@ const JOBS := {
 		"line": "Holdfast's wall is cracking. Plate goes there flat, not folded."},
 }
 
+## Orders from the west (docs/zone2.md, "Orders from the west"): zone 2 towns
+## want goods only zone 1 makes. Take one on a zone 2 town's JOBS tab (in the
+## Boilerback: the Road Home must be open), fetch the crates in zone 1 and
+## bring them back; they're handed over when you arrive with them.
+## "good": a zone 1 good · "count": crates · "line": the trader's words.
+const ORDERS := {
+	# Holdfast Dam: Warden Pell.
+	"hd_water": {"town": "holdfast_dam", "good": "water", "count": 4, "reward": 420,
+		"line": "The Mother House audits its daughter towns. Four of Sump City's sealed barrels, unopened."},
+	"hd_jerky": {"town": "holdfast_dam", "good": "jerky", "count": 4, "reward": 320,
+		"line": "The sluice crews eat silt and dust. Four crates of Ma Tallow's jerky, before they down tools."},
+	# Lumen Vault: Liaison Oriel.
+	"lv_chips": {"town": "lumen_vault", "good": "glowchips", "count": 4, "reward": 520,
+		"line": "Our old branch office in Static Mile flashed the Vault's chips. The board would like four back. Discreetly."},
+	"lv_water": {"town": "lumen_vault", "good": "water", "count": 3, "reward": 380,
+		"line": "The coolant plant drinks clean water. Ours is, legally speaking, a liability."},
+	# Rustcradle: Gristle.
+	"rc_jerky": {"town": "rustcradle", "good": "jerky", "count": 4, "reward": 320,
+		"line": "Nobody out here dries cactus right. Four crates of Ma Tallow's and the clans'll owe you."},
+	"rc_chips": {"town": "rustcradle", "good": "glowchips", "count": 3, "reward": 460,
+		"line": "Welding rigs need brains. Three Static Mile chips, and mind the corners."},
+}
+
 ## Zone 2 map (docs/zone2.md). Pins: "pos" is 0..1 on the map screen. A pin is a
 ## town you can arrive in if it's in TOWNS; the others are drawn but not built yet.
 const ENTRY_NODE := "sunrise_gate"
@@ -444,6 +467,14 @@ static func town_name(town_id: String) -> String:
 ## 1 for the starting zone, 2 past the Sunrise Gate.
 static func zone_of(town_id: String) -> int:
 	return int(TOWNS[town_id].get("zone", 1)) if TOWNS.has(town_id) else 2
+
+
+## The zone 1 town that makes a good (cheapest there), or "".
+static func maker_of(good_id: String) -> String:
+	for t in TOWNS:
+		if TOWNS[t]["makes"] == good_id:
+			return t
+	return ""
 
 
 static func good_zone(good_id: String) -> int:
