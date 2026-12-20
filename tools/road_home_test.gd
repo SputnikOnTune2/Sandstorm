@@ -11,6 +11,7 @@ extends SceneTree
 ##   SEED=<n>             random seed (default 1)
 ##   UPGRADES=start|max|<n>  as in slag_run_test (default start: as Gristle hands it over)
 ##   HEAT=<n>             zone 2 Heat n (0-3)
+##   GRUDGE=<n>           Hinge's grudge n (0-3): mortar, armour, outriders
 ##   SPECIAL=rockets      rocket launcher instead of the steam blast
 ##   NO_NITRO=1           never use the nitro
 ##   SCREENSHOTS=<dir>    save a screenshot every SHOT_EVERY frames (default 600)
@@ -27,6 +28,7 @@ var _shot_every := 600
 var _min_lead := 999.0   # closest the rig got to beating you (its lead at most)
 var _max_lead := -999.0
 var _failed := false
+var _grudge_before := 0
 
 
 func _initialize() -> void:
@@ -70,6 +72,9 @@ func _setup() -> void:
 	_gs.car_health = _gs.max_health()
 	if OS.get_environment("HEAT") != "":
 		_gs.zone2_heat = int(OS.get_environment("HEAT"))
+	if OS.get_environment("GRUDGE") != "":
+		_gs.hinge_grudge = int(OS.get_environment("GRUDGE"))
+	_grudge_before = _gs.hinge_grudge
 	_gs.select_map_road("road_home", "holdfast_dam")
 	_mission = load(_gs.current_road()["scene"]).instantiate()
 	root.add_child(_mission)
@@ -91,10 +96,11 @@ func _on_state(state: int) -> void:
 	print("time %.1f s, stars %d, car health %.0f / %.0f, scrap %d, xmr bonus %d, rig health %.0f, rig lead max %.0f m, rig at end %.0f m, track resets %d" % [
 		_mission.elapsed, _mission.stars, car.health, car.max_health, _mission.scrap, _mission.xmr_bonus, _mission.rig.health, _max_lead, _mission.rig_lead(), _mission.track_resets])
 	print("damage by source: %s, dealt: %s" % [car.damage_by_source, car.damage_dealt])
-	print("harpoons fired %d, hooked %d, rig wrecked %s, kills %s" % [_mission.rig.harpoons_fired, _mission.hooks, _mission.rig_wrecked, _mission.kills])
+	print("grudge %d, harpoons fired %d, hooked %d, coal lobbed %d, rig wrecked %s, kills %s" % [_mission.grudge, _mission.rig.harpoons_fired, _mission.hooks, _mission.lobs, _mission.rig_wrecked, _mission.kills])
 	if state == 2:
 		_check(_gs.town == "cinder_cross" and _gs.zone() == 1, "arrived in Cinder Cross (zone 1)")
 		_check(int(_gs.best_stars.get("road_home", 0)) >= 1, "best stars kept for road_home")
+		_check(_gs.hinge_grudge == mini(_grudge_before + 1, 3), "Hinge's grudge %d -> %d" % [_grudge_before, _gs.hinge_grudge])
 	if _shot_dir != "":
 		await process_frame
 		_screenshot("result")
@@ -144,6 +150,16 @@ func _process(_delta: float) -> bool:
 			var reach: float = m.half_width + 2.0
 			if absf(mlane - lane) < reach:
 				lane = mlane + (reach + 1.0 if mlane <= my_lane else -reach - 1.0)
+	# Steer out of burning coal rings ahead.
+	for c in get_nodes_in_group("charges"):
+		if c.is_armed():
+			var cs: float = track.closest_offset(c.global_position)
+			var ca := cs - s
+			if ca > -c.radius and ca < 70.0:
+				var clane: float = track.lane_of(c.global_position, cs)
+				var creach: float = c.radius + 2.0
+				if absf(clane - lane) < creach:
+					lane = clane + (creach + 1.0 if clane <= my_lane else -creach - 1.0)
 	var half: float = track.width_at(s + 24.0) * 0.5 - 2.5
 	lane = clampf(lane, -half, half)
 	if _mission.in_mud:

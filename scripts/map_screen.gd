@@ -200,6 +200,9 @@ func _select(id: String) -> void:
 		_warn.text = "This road isn't built yet."
 	elif lock != "":
 		_warn.text = lock
+	elif id == "road_home" and GameState.hinge_grudge > 0:
+		var g := GameState.hinge_grudge_info()
+		_warn.text = "Hinge's grudge %d: %s, now with %s." % [GameState.hinge_grudge, g["name"], g["adds"]]
 	elif _here == TradeData.ENTRY_NODE:
 		_warn.text = "The only way back to Cinder Cross is the Road Home from Holdfast Dam, and only in a car that can outrun what waits at the gate."
 	else:

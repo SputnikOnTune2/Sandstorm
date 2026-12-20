@@ -61,6 +61,9 @@ var jobs_done: Array[String] = []
 var active_order: String = ""
 ## Orders delivered in the current cycle of their town's board.
 var orders_done: Array[String] = []
+## Hinge's grudge (TradeData.HINGE_GRUDGE): +1 every time you win the Road Home,
+## up to the top. The Tender comes back with one more trick each time.
+var hinge_grudge: int = 0
 ## The save slot being played (1..SLOTS).
 var slot: int = 1
 
@@ -172,6 +175,7 @@ func new_game(save := true) -> void:
 	jobs_done = []
 	active_order = ""
 	orders_done = []
+	hinge_grudge = 0
 	selected_road = ""
 	map_origin = ""
 	last_arrival = {}
@@ -190,6 +194,7 @@ func save_game() -> void:
 		"town": town, "car_health": car_health, "upgrades": upgrades, "owned_specials": owned_specials, "equipped_special": equipped_special, "best_stars": best_stars, "heat": heat, "trophies": trophies, "tribute_ready": tribute_ready, "favours": favours, "last_arrival": last_arrival, "car_model": car_model, "zone2_heat": zone2_heat, "round_towns": round_towns,
 		"active_job": active_job, "jobs_done": jobs_done,
 		"active_order": active_order, "orders_done": orders_done,
+		"hinge_grudge": hinge_grudge,
 		"saved_at": int(Time.get_unix_time_from_system()),
 	}
 	var f := FileAccess.open(save_path(), FileAccess.WRITE)
@@ -253,6 +258,7 @@ func load_game() -> bool:
 	for id in data.get("jobs_done", []):
 		if TradeData.JOBS.has(String(id)) and not jobs_done.has(String(id)):
 			jobs_done.append(String(id))
+	hinge_grudge = clampi(int(data.get("hinge_grudge", 0)), 0, TradeData.HINGE_GRUDGE.size() - 1)
 	active_order = String(data.get("active_order", ""))
 	if not TradeData.ORDERS.has(active_order):
 		active_order = ""
@@ -700,6 +706,7 @@ func complete_road(result: Dictionary) -> void:
 	town = road["to"]
 	var job := _check_job(road_key, result)
 	var order := _deliver_order()
+	var grudge_up := _grudge_up(road_key)
 	var favour := _arrive_favour()
 	last_arrival = {
 		"road": road["name"], "road_id": road_id, "from": from, "scrap": int(result.get("scrap", 0)),
@@ -712,6 +719,7 @@ func complete_road(result: Dictionary) -> void:
 		"tribute": _arrive_tribute(),
 		"job": job,
 		"order": order,
+		"grudge_up": grudge_up,
 	}
 	_changed()
 
@@ -819,6 +827,22 @@ func _check_job(road_key: String, result: Dictionary) -> Dictionary:
 		if not jobs_done.has(id):
 			jobs_done.append(id)
 	return {"id": id, "done": done, "reward": reward}
+
+
+# --- Hinge's grudge ------------------------------------------------------------
+
+## Beating Hinge home makes him angrier: +1 grudge on a won Road Home (until the
+## top). True if it went up.
+func _grudge_up(road_key: String) -> bool:
+	if road_key != "road_home" or hinge_grudge >= TradeData.HINGE_GRUDGE.size() - 1:
+		return false
+	hinge_grudge += 1
+	return true
+
+
+## The Tender at the current grudge: {name, adds, line}.
+func hinge_grudge_info() -> Dictionary:
+	return TradeData.HINGE_GRUDGE[clampi(hinge_grudge, 0, TradeData.HINGE_GRUDGE.size() - 1)]
 
 
 # --- Orders from the west -------------------------------------------------------

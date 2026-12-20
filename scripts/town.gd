@@ -843,7 +843,12 @@ func _show_arrival() -> void:
 	if a.get("favour", false):
 		var favour_line: String = (_town.get("favour_by_road", {}) as Dictionary).get(String(a.get("road_id", "")), _town["favour"])
 		lines.append("%s: \"%s\"" % [_town["trader"], favour_line])
-	if String(a.get("road_id", "")) == "road_home":
+	if a.get("grudge_up", false):
+		var g := GameState.hinge_grudge_info()
+		lines.append("HINGE'S GRUDGE %d: you beat him home, and he's rebuilding. Next time: %s, with %s." % [GameState.hinge_grudge, g["name"], g["adds"]])
+		if String(g["line"]) != "":
+			lines.append("%s: \"%s\"" % [_town["trader"], g["line"]])
+	elif String(a.get("road_id", "")) == "road_home":
 		lines.append("%s: \"Back from past the gate! With Hinge on your tail, I hear. That man never could let go of an engine, love.\"" % _town["trader"])
 	if String(a.get("trophy", "")) == "old_mother":
 		lines.append("You broke Gearjaw! Old Mother's skull is bolted to your bonnet.")
