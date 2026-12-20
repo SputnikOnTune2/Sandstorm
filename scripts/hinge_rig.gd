@@ -11,6 +11,10 @@ extends WarRig
 ##   burn BOOST_TO_BREAK s of nitro (you break free) or HARPOON_HOLD s pass.
 ##   The hook flies straight at where you'll be: change lanes while it flies
 ##   (or just before) and it misses.
+## Hinge's grudge (`grudge`, set by the mission from GameState.hinge_grudge)
+## adds parts: 1 a coal mortar on the bunker (the mission lobs the coal, from
+## mortar_mouth()), 2 armour plates and a quicker harpoon (the mission adds the
+## health), 3 war banners on the cab (his outriders are bikes, sent by the mission).
 
 signal harpoon_hit
 signal harpoon_released(broke_free: bool)
@@ -19,6 +23,9 @@ const HARPOON_MIN := 12.0
 const HARPOON_MAX := 65.0
 const HARPOON_WINDUP := 1.2
 const HARPOON_COOLDOWN := 6.0
+## From grudge 2: the quicker harpoon.
+const QUICK_WINDUP := 1.0
+const QUICK_COOLDOWN := 4.5
 const HARPOON_FIRST := 3.0        ## The first shot comes this long after it starts hunting.
 const HOOK_SPEED := 80.0
 const HARPOON_PULL := 26.0
@@ -28,6 +35,7 @@ const HARPOON_HOLD := 5.0
 
 enum Hook { IDLE, AIMING, FLYING, HOOKED }
 
+var grudge: int = 0
 var hook_state: int = Hook.IDLE
 var harpoons_fired: int = 0
 
@@ -43,6 +51,7 @@ var _aim_line: MeshInstance3D
 var _cable: MeshInstance3D
 var _hook: MeshInstance3D
 var _eye_mat: StandardMaterial3D
+var _mortar_mouth: Node3D
 
 
 func _init() -> void:
@@ -113,6 +122,13 @@ func _build() -> void:
 	_muzzle = Node3D.new()
 	_muzzle.position = Vector3(0, 0.5, -3.0)
 	_cannon.add_child(_muzzle)
+	if grudge >= 1:
+		_build_mortar(iron, brass)
+	if grudge >= 2:
+		_build_armour(rust, iron)
+	if grudge >= 3:   # the outriders' war banners on the cab
+		for x: float in [-1.4, 1.4]:
+			EnemyKit.banner(self, self, Vector3(x, 2.2, -4.4), 3.6, Art.RUSTBORN_RED.lightened(0.1))
 	# Stacks behind the cab, and Hinge's banners.
 	for x: float in [-1.3, 1.3]:
 		Art.cylinder(self, 0.25, 2.2, Vector3(x, 2.6, -2.0), dark, 8)
@@ -170,6 +186,47 @@ func _build() -> void:
 		global_transform = track.transform_at(progress, lane, HEIGHT)
 
 
+func harpoon_windup() -> float:
+	return QUICK_WINDUP if grudge >= 2 else HARPOON_WINDUP
+
+
+## Where the coal mortar's shells leave (grudge 1+).
+func mortar_mouth() -> Vector3:
+	return _mortar_mouth.global_position if _mortar_mouth != null else global_position + Vector3.UP * 4.0
+
+
+## Grudge 1: a squat mortar sunk into the coal, tilted forward over the cab.
+func _build_mortar(iron: Material, brass: Material) -> void:
+	var mortar := Node3D.new()
+	mortar.position = Vector3(0, 2.6, 2.6)
+	mortar.rotation.x = -0.5
+	add_child(mortar)
+	Art.cylinder(mortar, 0.75, 0.5, Vector3.ZERO, iron, 10)
+	Art.cylinder(mortar, 0.5, 1.8, Vector3(0, 0.9, 0), iron, 10)
+	EnemyKit.ring(mortar, Vector3(0, 1.75, 0), 0.53, 0.1, Vector3.UP, brass)
+	EnemyKit.ring(mortar, Vector3(0, 0.6, 0), 0.53, 0.1, Vector3.UP, brass)
+	var glow := Art.neon(Color(1.0, 0.4, 0.1), 2.0)
+	Art.cylinder(mortar, 0.42, 0.05, Vector3(0, 1.8, 0), glow, 10)
+	# The mouth as a direct child of the rig, so merging the look leaves it be.
+	_mortar_mouth = Node3D.new()
+	_mortar_mouth.position = mortar.position + mortar.basis * Vector3(0, 2.0, 0)
+	add_child(_mortar_mouth)
+
+
+## Grudge 2: plates off Gearjaw's gate bolted over the bunker and the cab.
+func _build_armour(rust: Material, iron: Material) -> void:
+	var gate_red := kit_mat("gate_iron", Color("6a625a"), 0.75, 0.45)
+	for side: float in [-1.0, 1.0]:
+		for z: float in [0.0, 2.6]:
+			var plate := Art.box(self, Vector3(0.18, 1.8, 2.4), Vector3(side * 1.92, 1.1, z), gate_red)
+			plate.rotation.z = side * 0.06
+			for y: float in [0.4, 1.8]:
+				Art.box(self, Vector3(0.08, 0.12, 2.2), Vector3(side * 2.02, y, z), iron)
+			EnemyKit.spike(self, self, Vector3(side * 2.05, 1.6, z), Vector3(side, 0.2, 0), 0.6, 0.14)
+		Art.box(self, Vector3(0.18, 1.2, 2.2), Vector3(side * 1.86, 0.9, -3.6), rust)
+	Art.box(self, Vector3(3.2, 0.5, 0.2), Vector3(0, 1.85, -5.05), gate_red)   # over the visor
+
+
 func is_hooked() -> bool:
 	return hook_state == Hook.HOOKED
 
@@ -199,13 +256,13 @@ func _update_harpoon(delta: float) -> void:
 			_hook_timer -= delta
 			if _hook_timer <= 0.0 and ahead > HARPOON_MIN and ahead < HARPOON_MAX and attack == Attack.CRUISE:
 				hook_state = Hook.AIMING
-				_hook_timer = HARPOON_WINDUP
+				_hook_timer = harpoon_windup()
 				Sfx.play("charge_beep", global_position, 0.0, 0.7)
 		Hook.AIMING:
 			_aim_cannon(target, delta)
 			_place_line(_aim_line, _muzzle.global_position, target, 0.12)
 			_hook_timer -= delta
-			_cannon_glow.emission_energy_multiplier = (1.0 - _hook_timer / HARPOON_WINDUP) * 8.0
+			_cannon_glow.emission_energy_multiplier = (1.0 - _hook_timer / harpoon_windup()) * 8.0
 			if ahead < 0.0 or ahead > HARPOON_MAX * 1.3:
 				_release(false)   # it lost its aim
 			elif _hook_timer <= 0.0:
@@ -254,7 +311,7 @@ func _update_harpoon(delta: float) -> void:
 func _release(broke_free: bool) -> void:
 	var was_hooked := hook_state == Hook.HOOKED
 	hook_state = Hook.IDLE
-	_hook_timer = HARPOON_COOLDOWN
+	_hook_timer = QUICK_COOLDOWN if grudge >= 2 else HARPOON_COOLDOWN
 	_hook.visible = false
 	_cable.visible = false
 	_aim_line.visible = false

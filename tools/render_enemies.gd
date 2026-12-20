@@ -3,7 +3,7 @@ extends Node3D
 ## (docs/art-style.md, "Enemy vehicles"):
 ##   xvfb-run -a godot --rendering-driver vulkan --rendering-method mobile --path . --resolution 960x720 res://tools/render_enemies.tscn -- <out dir> [enemy ...]
 ## (A scene, not a -s script: the enemies need the game's autoloads.)
-## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, tender (Hinge), mother, tanker (the
+## Enemies: bike, buggy, siphon, cutter, escort, cargo, rig, tender (Hinge; tender1-3: at grudge 1-3), mother, tanker (the
 ## water tanker, not an enemy), ghost, wasp, sentinel (default: all).
 ## Writes <out dir>/<enemy>_front.png and <enemy>_back.png.
 
@@ -91,8 +91,9 @@ func _make(enemy_name: String) -> Node3D:
 		"rig":
 			e = WarRig.new()
 			height = WarRig.HEIGHT
-		"tender":
+		"tender", "tender1", "tender2", "tender3":
 			e = HingeRig.new()
+			(e as HingeRig).grudge = int(enemy_name.trim_prefix("tender")) if enemy_name != "tender" else 0
 			height = WarRig.HEIGHT
 		"mother":
 			e = OldMother.new()

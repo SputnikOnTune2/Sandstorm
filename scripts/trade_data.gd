@@ -309,6 +309,20 @@ const MAP_ROADS := {
 	},
 }
 
+## Hinge's grudge (docs/zone2.md, "Hinge's grudge"): every time you get home
+## ahead of him on the Road Home, he rebuilds the Tender with one more trick,
+## up to the top level. "adds": what's new at this level (shown on the map);
+## "line": Ma Tallow's word on it when you arrive in Cinder Cross.
+const HINGE_GRUDGE := [
+	{"name": "the Tender", "adds": "a harpoon cannon", "line": ""},
+	{"name": "the Tender Mk II", "adds": "a coal mortar on the bunker: burning coal lobbed onto your line",
+		"line": "Hinge bought a mortar off the Mudlarks, I hear. Lobs burning coal now. Man's got no shame, love."},
+	{"name": "the Tender Mk III", "adds": "armour plates (a quarter tougher) and a quicker harpoon",
+		"line": "He's bolted half of Gearjaw's gate onto that tender. And he's practising with the harpoon. On my cactus."},
+	{"name": "the Tender Mk IV", "adds": "outriders: his last loyal bikes ride out with him",
+		"line": "Every Rustborn that still owes Hinge is riding with him now. That's a grudge, love. That's a proper grudge."},
+]
+
 ## What the Gearjaw readiness check looks for: [upgrade id, recommended level, what it's for].
 const GEARJAW_CHECKS := [
 	["armour", 3, "Armour (the Killing Floor)"],

@@ -13,6 +13,11 @@ extends Mission
 ## Win: reach Gearjaw's back gate. Lose: wrecked, or Hinge gets there first (he
 ## shuts the gate). Wrecking the Tender pays extra; Hinge bails out (he'll be back).
 ## Only open in the Boilerback (TradeData.MAP_ROADS "needs"). Stars by time.
+## Hinge's grudge (GameState.hinge_grudge, TradeData.HINGE_GRUDGE) goes up each
+## time you win this road; each level adds one trick: 1 the coal mortar (burning
+## coal lobbed onto your line from behind), 2 armour (+ARMOUR_HEALTH) and a
+## quicker harpoon, 3 outriders (bikes that ride out with him). Wins pay
+## GRUDGE_XMR more per level.
 
 const IRON_MILE_WIDTH := Track.WIDTH * 2.0
 ## The Tender waits beside the road this far past the Sunrise Gate, and pulls out
@@ -43,6 +48,28 @@ const BIKE_GUN_DAMAGE_FACTOR := 0.5
 const BIKE_WAVES := [[350.0, 3, false], [1000.0, 3, false], [350.0, 3, true], [1000.0, 4, true]]
 const WATER := Color(0.3, 0.38, 0.4)
 const HINGE := Color("e0503a")
+## Hinge's grudge: the coal mortar (level 1+). From behind, LOB_MIN..LOB_MAX m,
+## every LOB_INTERVAL s, aimed where you'll be after LOB_FUSE (orange ring: steer out).
+const LOB_MIN := 15.0
+const LOB_MAX := 120.0
+const LOB_INTERVAL := 5.0
+const LOB_FUSE := 1.6
+const LOB_RADIUS := 4.0
+const LOB_DAMAGE := 12.0
+const LOB_WARN_TIME := 1.5
+const COAL_GLOW := Color(1.0, 0.4, 0.1)
+## Level 2+: the Tender's health times this.
+const ARMOUR_HEALTH := 1.25
+## Level 3: bikes riding out with him.
+const OUTRIDERS := 3
+const GRUDGE_XMR := 50
+## What Hinge shouts as he pulls out, by grudge level.
+const TAUNTS := [
+	"HINGE: \"That's my boiler you're wearing, Gearbreaker!\"",
+	"HINGE: \"Mk II, Gearbreaker! Got a little something for you in the coal!\"",
+	"HINGE: \"New plates, new hook! Mother's coming home today!\"",
+	"HINGE: \"Ride, boys! Whoever brings me that boiler keeps the car!\"",
+]
 
 var rig: HingeRig
 var rig_released: bool = false
@@ -54,6 +81,11 @@ var mud: Array[MudPatch] = []
 var in_mud: bool = false
 var hooks: int = 0               ## Times the harpoon hooked you.
 var first_trip: bool = false
+var grudge: int = 0              ## Hinge's grudge for this run.
+var lobs: int = 0
+
+var _lob_timer: float = 2.0
+var _lob_warn: float = 0.0
 
 var _next_wave: int = 0
 
@@ -64,6 +96,7 @@ func _init() -> void:
 
 func _build_level() -> void:
 	first_trip = int(GameState.best_stars.get("road_home", 0)) == 0
+	grudge = GameState.hinge_grudge
 	_build_track()
 	gate_s = float(track.sections[2]["end"])
 	back_gate_s = track.length - BACK_GATE_BEFORE_END
@@ -92,7 +125,7 @@ func _set_running(running: bool) -> void:
 		b.active = running
 
 
-func _update_running(_delta: float) -> void:
+func _update_running(delta: float) -> void:
 	var s := player_progress()
 	_update_mud(s)
 	_bike_waves(s)
@@ -100,9 +133,14 @@ func _update_running(_delta: float) -> void:
 		rig_released = true
 		rig.active = true
 		rig.current_speed = 24.0
-		banner.emit("HINGE: \"That's my boiler you're wearing, Gearbreaker!\"", HINGE)
+		banner.emit(TAUNTS[clampi(grudge, 0, TAUNTS.size() - 1)], HINGE)
+		if grudge >= 3:
+			_send_outriders()
 	if rig.is_alive():
 		rig.home_lane = sin(rig.progress / 110.0) * 8.0
+		if rig_released and grudge >= 1:
+			_lob_coal(delta, s)
+	_lob_warn = maxf(_lob_warn - delta, 0.0)
 	if s >= back_gate_s + FINISH_PAST_GATE:
 		if rig_wrecked:
 			_finish(true, "Through Gearjaw's broken gate and home to Cinder Cross. Hinge is walking.")
@@ -156,6 +194,43 @@ func _bike_waves(s: float) -> void:
 		banner.emit("Mudlarks! Scavenger bikes off the river bank!", Art.RUSTBORN_RED.lightened(0.3))
 
 
+## Grudge 3: his last loyal riders pull out beside the Tender.
+func _send_outriders() -> void:
+	for i in OUTRIDERS:
+		var lane := -14.0 + 14.0 * float(i)
+		var bike := _make_bike(rig.progress - 6.0 - 4.0 * i, lane, 30.0, HEALTH["bike"], SCRAP["bike"], BIKE_GUN_DAMAGE_FACTOR)
+		bike.active = true
+		bike.release()
+		bikes.append(bike)
+
+
+## Grudge 1+: from behind, the Tender's mortar lobs burning coal onto your line.
+func _lob_coal(delta: float, s: float) -> void:
+	var behind := s - rig.progress
+	if behind < LOB_MIN or behind > LOB_MAX:
+		return
+	_lob_timer -= delta
+	if _lob_timer > 0.0:
+		return
+	_lob_timer = LOB_INTERVAL
+	var ahead := s + maxf(car.get_speed(), 15.0) * LOB_FUSE
+	if ahead > back_gate_s:
+		return
+	var half := track.width_at(ahead) * 0.5 - 2.0
+	var lane := clampf(track.lane_of(car.model.global_position, s) + randf_range(-1.5, 1.5), -half, half)
+	var charge := DroneCharge.new()
+	charge.car = car
+	charge.fuse = LOB_FUSE
+	charge.radius = LOB_RADIUS
+	charge.damage = LOB_DAMAGE
+	charge.source = "coal"
+	charge.ring_color = COAL_GLOW
+	add_child(charge)
+	charge.arm(track.point_at(ahead) + track.right_at(ahead) * lane, rig.mortar_mouth())
+	lobs += 1
+	_lob_warn = LOB_WARN_TIME
+
+
 func _enemy_destroyed(enemy: Enemy) -> void:
 	if enemy == rig:
 		rig_wrecked = true
@@ -180,7 +255,7 @@ func _compute_rewards() -> void:
 		stars = 2
 	if elapsed < STAR_3_TIME:
 		stars = 3
-	xmr_bonus = BONUS_XMR + int(STAR_XMR.get(stars, 0)) + (WRECK_XMR if rig_wrecked else 0) + (FIRST_XMR if first_trip else 0)
+	xmr_bonus = BONUS_XMR + int(STAR_XMR.get(stars, 0)) + (WRECK_XMR if rig_wrecked else 0) + (FIRST_XMR if first_trip else 0) + GRUDGE_XMR * grudge
 
 
 ## > 0: the Tender is ahead of you.
@@ -222,7 +297,8 @@ func hud_timer_text() -> String:
 func hud_health_bar() -> Dictionary:
 	if rig == null or not rig_released:
 		return {}
-	return {"label": "HINGE'S TENDER", "value": rig.health / rig.max_health, "color": HINGE}
+	var tender := String(TradeData.HINGE_GRUDGE[clampi(grudge, 0, TradeData.HINGE_GRUDGE.size() - 1)]["name"]).trim_prefix("the ")
+	return {"label": "HINGE'S " + tender.to_upper(), "value": rig.health / rig.max_health, "color": HINGE}
 
 
 func hud_alert() -> String:
@@ -238,6 +314,8 @@ func hud_alert() -> String:
 func hud_warning() -> String:
 	if rig.is_alive() and rig.is_aiming():
 		return "HARPOON AIMED AT YOU! STEER OUT OF THE RED LINE"
+	if _lob_warn > 0.0:
+		return "BURNING COAL INCOMING! STEER OUT OF THE RING"
 	if in_mud:
 		return "MUD! NITRO PUSHES THROUGH"
 	if rig.is_alive() and rig_released and rig_lead() < 0.0 and rig_lead() > -25.0:
@@ -467,7 +545,8 @@ func _spawn_enemies() -> void:
 	rig.home_lane = RIG_WAIT_LANE
 	rig.speed = RIG_SPEED + TradeData.PACE_RIG * pace()
 	rig.hunt_bonus = HUNT_BONUS + TradeData.PACE_RIG * pace()
-	rig.max_health = HEALTH["rig"]
+	rig.grudge = grudge
+	rig.max_health = HEALTH["rig"] * (ARMOUR_HEALTH if grudge >= 2 else 1.0)
 	rig.scrap_value = SCRAP["rig"]
 	rig.gun_damage_factor = RIG_GUN_DAMAGE_FACTOR
 	rig.transform = track.transform_at(rig.progress, rig.lane, WarRig.HEIGHT)

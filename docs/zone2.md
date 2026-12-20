@@ -447,3 +447,29 @@ The "back to zone 1 for a reason" direction, built on the job boards: the zone 2
 | Static Mile chips for the welding rigs | Rustcradle | 3 glowchips | 460 |
 
 The crates cost 45–100 XMR where they're made, and sell for at most twice that in zone 1. An order pays 3–5 times as much, on top of the roads driven, for a trip of about four roads: the Road Home, a zone 1 road to the right town, Gearjaw's EAST ROAD through the Sunrise Gate and the Spillway. The towns past Holdfast need one zone 2 road more. Not scaled by Heat.
+
+## Hinge's grudge (built 2026-12-20)
+
+Decided 2026-12-19: Hinge's story goes on in steps, starting with a grudge on the Road Home (step A of the arc in "What Hinge does next": A grudge → a hint of a stolen pump engine → Mother's Last Run).
+
+**It goes up each time you win the Road Home**, not only when you wreck the Tender. The proposal said "when you wreck it", but the autopilot never wrecks it: the auto-gun only shoots ahead, and Hinge stays behind you. Beating him home is what every player does, so that's what makes him angrier. Up to grudge 3; it's saved.
+
+| Grudge | The Tender | New | Hinge, as he pulls out |
+|---|---|---|---|
+| 0 | the Tender | the harpoon | _"That's my boiler you're wearing, Gearbreaker!"_ |
+| 1 | Mk II | a **coal mortar** sunk in the bunker: from 15–120 m behind you it lobs burning coal where you'll be (orange ring, 1.6 s, 12 damage; steer out), every 5 s | _"Mk II, Gearbreaker! Got a little something for you in the coal!"_ |
+| 2 | Mk III | grey **armour plates** off Gearjaw's gate (health ×1.25) and a **quicker harpoon** (aims 1.0 s, reloads in 4.5 s instead of 1.2 / 6) | _"New plates, new hook! Mother's coming home today!"_ |
+| 3 | Mk IV | **outriders**: 3 Rustborn bikes pull out with him; war banners on the cab | _"Ride, boys! Whoever brings me that boiler keeps the car!"_ |
+
+- **Pay:** +50 XMR per grudge level on every win.
+- **Shown:** the HUD bar names the Mk. The map panel says the grudge and what's new. When it goes up, the arrival message in Cinder Cross says what's coming next time, and Ma Tallow comments.
+
+Balance (autopilot `GRUDGE=<n>`, Boilerback as handed over, Heat 0):
+
+| Grudge | Result |
+|---|---|
+| 0, 1, 2 | won, 2★ in 1:24, 131–150 of 160 left. The bot steers out of every coal ring (a person won't always) |
+| 3 (seeds 1, 2) | lost 1 of 2: in seed 1 the outriders and Hinge's swing wore it down to 68, and he got to the gate first. Won the other |
+| 3, everything maxed, Heat 3 | won, 3★ in 1:05, untouched |
+
+Next in the arc: at grudge 3, word of a stolen Covenant pump engine (the hint of Mother's Last Run).

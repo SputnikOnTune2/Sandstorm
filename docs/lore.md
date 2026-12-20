@@ -60,6 +60,7 @@ The wasteland's currency, styled after Monero: shiny coin-chips and ledger token
 - **Role:** puts a price on the player's car in Mission 4.
 - **He survived Gearjaw** (canon 2026-12-18). He crawled out of Old Mother's wreck, took what was left of her (the coal tender) and rebuilt it as a war rig, **the Tender**. He wants her boiler back, and it's in your Boilerback. He's the boss of the Road Home; wrecked, he bails out and walks: _"This isn't over!"_
 - **Speech (from the Tender):** _"That's my boiler you're wearing, Gearbreaker!"_ · _"Come back to Mother!"_
+- **His grudge** (canon 2026-12-20): every time you beat him home he rebuilds the Tender with one more trick: a coal mortar bought off the Mudlarks (Mk II), plates off Gearjaw's gate and a quicker harpoon (Mk III), and his last loyal riders (Mk IV). _"Ride, boys! Whoever brings me that boiler keeps the car!"_ Ma Tallow keeps score: _"That's a grudge, love. That's a proper grudge."_
 
 ### Old Mother (Hinge's land-train)
 - **Pitch:** a steam locomotive on scavenged wheels, pulling a flak car and a hook car. A skull with magenta eyes on the front, cowcatcher spikes, a copper boiler that glows when she vents.

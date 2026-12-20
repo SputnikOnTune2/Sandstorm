@@ -115,11 +115,14 @@ func _test_saving() -> void:
 	_boilerback_game()
 	_gs.take_order("lv_chips")
 	_gs.orders_done.append("lv_water")
+	_gs.hinge_grudge = 2
 	_gs.save_game()
 	_gs.active_order = ""
 	_gs.orders_done.clear()
+	_gs.hinge_grudge = 0
 	_gs.load_game()
 	_check(_gs.active_order == "lv_chips" and _gs.orders_done == ["lv_water"], "the order and the done ones are saved")
+	_check(_gs.hinge_grudge == 2, "Hinge's grudge is saved too")
 
 
 func _button(text: String) -> Button:
